@@ -8,3 +8,5 @@ kubeconfig*
 tests/load/results/
 !scripts/aws-floci/kubeconfig.sh
 hpa-resultados/
+# salida generada por graphify (grafo, HTML, caché AST, reportes): regenerable, no versionar
+graphify-out/
