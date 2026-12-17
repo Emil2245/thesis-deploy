@@ -1,0 +1,26 @@
+# Base común a k3d y OpenShift: sin namespace, sin usuario fijo y sin storageClass.
+# Cada overlay añade lo propio de su plataforma (namespace, UID, salida DNS y origen del ingress).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - postgres.yaml
+  - rustfs.yaml
+  - rustfs-init.yaml
+  - prometheus.yaml
+  - metricas-services.yaml
+  - networkpolicies.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: propuestas
+    includeTemplates: true
+configMapGenerator:
+  - name: rustfs-init
+    files:
+      - rustfs-init/init.sh
+      - rustfs-init/politica-core.json
+      - rustfs-init/politica-documentos.json
+      - rustfs-init/vencimiento.json
+  - name: prometheus
+    files:
+      - prometheus/prometheus.yml
+      - prometheus/reglas.yml

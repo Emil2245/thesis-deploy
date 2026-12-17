@@ -1,0 +1,47 @@
+# Crea el bucket, las cuentas y la regla de vencimiento. Se puede repetir sin efectos.
+# Un Job no se modifica: para relanzarlo se borra y se vuelve a aplicar
+# (scripts/plataforma-up.sh lo hace siempre).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rustfs-init
+  labels:
+    app.kubernetes.io/name: rustfs-init
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rustfs-init
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: rc
+          image: rustfs/rc@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+          command: [sh, /init/init.sh]
+          env:
+            - {name: HOME, value: /tmp}
+          envFrom:
+            - secretRef: {name: rustfs-init}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          volumeMounts:
+            - {name: init, mountPath: /init, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: init
+          configMap: {name: rustfs-init}
+        - {name: tmp, emptyDir: {}}

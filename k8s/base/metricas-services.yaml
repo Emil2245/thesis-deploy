@@ -1,0 +1,29 @@
+# Services sin cabeza para que Prometheus descubra por DNS cada réplica, también las que
+# aún no están listas.
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-metrics
+  labels:
+    app.kubernetes.io/name: core
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: core
+  ports:
+    - {name: management, port: 9000, targetPort: 9000}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: documentos-metrics
+  labels:
+    app.kubernetes.io/name: documentos
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: documentos
+  ports:
+    - {name: management, port: 9000, targetPort: 9000}

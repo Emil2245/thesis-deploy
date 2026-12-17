@@ -1,0 +1,47 @@
+# promtool test rules: cada alerta salta cuando debe y calla cuando no.
+rule_files: [../../k8s/base/prometheus/reglas.yml]
+evaluation_interval: 30s
+tests:
+  - name: todo sano
+    interval: 30s
+    input_series:
+      - {series: 'up{job="core",instance="a"}', values: '1x40'}
+      - {series: 'up{job="documentos",instance="b"}', values: '1x40'}
+      - {series: 'http_server_requests_seconds_count{job="core",status="200"}', values: '0+300x40'}
+      - {series: 'http_server_requests_seconds_bucket{job="core",le="1"}', values: '0+300x40'}
+      - {series: 'http_server_requests_seconds_bucket{job="core",le="+Inf"}', values: '0+300x40'}
+    alert_rule_test:
+      - {eval_time: 15m, alertname: DestinoCaido, exp_alerts: []}
+      - {eval_time: 15m, alertname: SinDestinos, exp_alerts: []}
+      - {eval_time: 15m, alertname: Errores5xx, exp_alerts: []}
+      - {eval_time: 15m, alertname: LatenciaP95Alta, exp_alerts: []}
+  - name: réplica caída, documentos ausente, errores y lentitud
+    interval: 30s
+    input_series:
+      - {series: 'up{job="core",instance="a"}', values: '0x40'}
+      - {series: 'http_server_requests_seconds_count{job="core",status="200"}', values: '0+90x40'}
+      - {series: 'http_server_requests_seconds_count{job="core",status="503"}', values: '0+10x40'}
+      - {series: 'http_server_requests_seconds_bucket{job="core",le="2"}', values: '0+50x40'}
+      - {series: 'http_server_requests_seconds_bucket{job="core",le="4"}', values: '0+100x40'}
+      - {series: 'http_server_requests_seconds_bucket{job="core",le="+Inf"}', values: '0+100x40'}
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: DestinoCaido
+        exp_alerts:
+          - exp_labels: {severity: critical, job: core, instance: a}
+            exp_annotations: {summary: "core no responde en a"}
+      - eval_time: 15m
+        alertname: SinDestinos
+        exp_alerts:
+          - exp_labels: {severity: critical, job: documentos}
+            exp_annotations: {summary: "documentos no tiene ningún pod"}
+      - eval_time: 15m
+        alertname: Errores5xx
+        exp_alerts:
+          - exp_labels: {severity: warning, job: core}
+            exp_annotations: {summary: "core responde 10% de errores 5xx"}
+      - eval_time: 15m
+        alertname: LatenciaP95Alta
+        exp_alerts:
+          - exp_labels: {severity: warning, job: core}
+            exp_annotations: {summary: "p95 de core: 3.8s"}

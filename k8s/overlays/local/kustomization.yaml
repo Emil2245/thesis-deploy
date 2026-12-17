@@ -1,0 +1,29 @@
+# k3d en el equipo de desarrollo.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: propuestas
+resources:
+  - ../../base
+  - namespace.yaml
+  - mailpit.yaml
+  - networkpolicies.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: propuestas
+    includeTemplates: true
+patches:
+  # OpenShift asigna a cada namespace un UID arbitrario con grupo 0. Aquí se imita en todos los pods.
+  - target:
+      kind: (Deployment|StatefulSet|Job)
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: todos
+      spec:
+        template:
+          spec:
+            securityContext:
+              runAsUser: 1000730000
+              runAsGroup: 0
+              fsGroup: 1000730000

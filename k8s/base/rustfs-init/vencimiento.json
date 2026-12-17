@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      "id": "exports-1-dia",
+      "status": "Enabled",
+      "prefix": "exports/",
+      "expiration": {"days": 1}
+    }
+  ]
+}
