@@ -25,6 +25,31 @@ docs/                         decisiones.md, runbook.md, evidencias/ (corridas v
 podman rootless (con `podman.socket`), `gh`, y la delegación de cgroups `cpuset`
 (ver [docs/decisiones.md](docs/decisiones.md)). Las CLIs se instalan con `scripts/install-tools.sh`.
 
+## Plataforma local para microservicios (en curso)
+
+Manifiestos nuevos en `k8s/base` y `k8s/overlays/local`: PostgreSQL, RustFS, Prometheus y Mailpit en un clúster
+k3d. Core, Documentos y web aún no se despliegan aquí. Requiere Docker, k3d, kubectl, jq y openssl.
+
+```bash
+scripts/plataforma-up.sh        # clúster, claves y servicios; se puede repetir. PUERTO=8081 si el 8080 está ocupado
+tests/plataforma.sh             # comprueba permisos, red, datos y métricas; reinicia PostgreSQL y RustFS
+scripts/cluster-down.sh         # borra el clúster y TODOS sus datos
+```
+
+El contexto `k3d-propuestas` se añade a `~/.kube/config` (Headlamp lo ve) sin cambiar el activo. Las claves se
+generan una vez y viven solo en el clúster. Para leer la de `admin@uce.edu.ec`:
+
+```bash
+kubectl --context k3d-propuestas -n propuestas get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo
+```
+
+Para repetir solo la preparación de RustFS (un Job no se modifica; se borra y se aplica de nuevo):
+
+```bash
+kubectl --context k3d-propuestas -n propuestas delete job rustfs-init
+kubectl --context k3d-propuestas apply -k k8s/overlays/local
+```
+
 ## Levantar local en 3 comandos
 ```bash
 scripts/cluster-local-up.sh
