@@ -1,48 +1,34 @@
 #!/usr/bin/env bash
-# kustomize build | kubeconform para cada overlay.
+# Revisa sin clúster lo que despliega k3d: render de Kustomize, esquemas de Kubernetes 1.37.1
+# en modo estricto, Trivy (HIGH y CRITICAL) y la sintaxis de los scripts.
+# Lo antiguo (k8s/propuestas, k8s/platform, OpenTofu) se revisa con scripts/validate-antiguo.sh
+# hasta que se retire.
 set -euo pipefail
-cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:$PATH"
-for o in local lab prod aws vps; do
-  echo "== overlay $o"
-  kubectl kustomize "k8s/propuestas/overlays/$o" | kubeconform -strict -summary -ignore-missing-schemas \
-    -schema-location default \
-    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+cd "$(dirname "$0")/.."
+K8S_VERSION=1.37.1
+for c in kubectl kubeconform trivy; do
+  command -v "$c" >/dev/null || { echo "Falta $c." >&2; exit 1; }
 done
-for e in local lab prod vps; do
-  echo "== platform $e"
-  kubectl kustomize "k8s/platform/$e" | kubeconform -strict -summary -ignore-missing-schemas \
-    -schema-location default \
-    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+SALIDA="$(mktemp -d)"
+trap 'rm -rf "$SALIDA"' EXIT
+
+for k in k8s/base k8s/overlays/local; do
+  f="$SALIDA/${k//\//-}.yaml"
+  echo "== $k"
+  kubectl kustomize "$k" > "$f"
+  # Sin -ignore-missing-schemas: todos los objetos son de Kubernetes, sin CRD.
+  kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" "$f"
+  # Trivy no acepta varios objetivos a la vez: un archivo por llamada.
+  trivy config --quiet --severity HIGH,CRITICAL --exit-code 1 "$f"
 done
-for d in issuers dashboards tunnel backup-store; do
-  echo "== platform/$d/manifests"
-  kubectl kustomize "k8s/platform/$d/manifests" | kubeconform -strict -summary -ignore-missing-schemas \
-    -schema-location default \
-    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
-done
-echo "== aws-floci: plataforma y apps"
-for d in k8s/platform/aws-floci/fluent-bit k8s/platform/aws-floci/pod-identity-relay k8s/platform/aws-floci/eso-config k8s/platform/aws-floci k8s/apps/propuestas-aws; do
-  kubectl kustomize "$d" | kubeconform -strict -summary -ignore-missing-schemas \
-    -schema-location default \
-    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
-done
-if command -v tofu >/dev/null; then
-  echo "== infra/aws-floci (tofu fmt + validate)"
-  # caches bajo $HOME (no /tmp: en algunos equipos es un tmpfs pequeno y el proveedor de AWS, ~300 MB, no cabe)
-  C="${XDG_CACHE_HOME:-$HOME/.cache}/propuestas-floci"; mkdir -p "$C/tmp" "$C/tfdata" "$C/tf-plugins"
-  export TMPDIR="$C/tmp" TF_DATA_DIR="$C/tfdata" TF_PLUGIN_CACHE_DIR="$C/tf-plugins"
-  tofu -chdir=infra/aws-floci fmt -check
-  tofu -chdir=infra/aws-floci init -backend=false -input=false >/dev/null
-  tofu -chdir=infra/aws-floci validate
+
+echo "== scripts"
+mapfile -t SCRIPTS < <(find scripts tests -name '*.sh' | sort)
+for s in "${SCRIPTS[@]}"; do bash -n "$s"; done
+echo "bash -n: ${#SCRIPTS[@]} scripts sin errores de sintaxis"
+if command -v shellcheck >/dev/null; then
+  shellcheck "${SCRIPTS[@]}"
+else
+  echo "shellcheck no está instalado: se omite."
 fi
-echo "== platform/issuers/lab"
-kubectl kustomize k8s/platform/issuers/lab | kubeconform -strict -summary -ignore-missing-schemas \
-  -schema-location default \
-  -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
-echo "== dashboard JSON"
-kubectl kustomize k8s/platform/dashboards/manifests \
-  | python3 -c 'import sys,json,re
-t=sys.stdin.read(); import subprocess
-# extrae el bloque literal data.propuestas.json y lo valida
-m=re.search(r"propuestas.json: \|\n((?:    .*\n)+)", t); json.loads("\n".join(l[4:] for l in m.group(1).splitlines())); print("dashboard JSON OK")'
