@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Comprueba la aplicación ya levantada (scripts/local-up.sh): pods, migraciones, rutas del
+# ingress, inicio de sesión y métricas. No cambia nada; se puede repetir.
+#   PUERTO=18080 tests/aplicacion.sh   si el clúster se creó con otro puerto
+set -uo pipefail
+export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
+cd "$(dirname "$0")/.." || exit 1
+K=(kubectl --context k3d-propuestas -n propuestas)
+APP="http://propuestas.localhost:${PUERTO:-8090}"
+UID_ESPERADO=1000730000
+MIGRACIONES=26
+FALLOS=0
+
+ok() { # descripción, obtenido, esperado
+  if [ "$2" = "$3" ]; then echo "OK    $1"; else echo "FALLA $1: esperado «$3», obtenido «$2»"; FALLOS=$((FALLOS + 1)); fi
+}
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+echo "== Pods [$SECONDS s]"
+for d in "core 2" "documentos 1" "web 1"; do
+  read -r n r <<<"$d"
+  ok "$n con $r réplica(s) lista(s)" "$("${K[@]}" get deploy "$n" -o jsonpath='{.status.readyReplicas}')" "$r"
+done
+# Todos los pods de larga vida: listos, sin reinicios y con el usuario que fija el overlay.
+while read -r pod listo reinicios; do
+  ok "$pod listo" "$listo" True
+  ok "$pod sin reinicios" "$reinicios" 0
+  ok "$pod con UID $UID_ESPERADO" "$("${K[@]}" exec "$pod" -- id -u 2>/dev/null </dev/null)" "$UID_ESPERADO"
+done < <("${K[@]}" get pods -l '!prueba,!job-name' -o json | jq -r '.items[] |
+  "\(.metadata.name) \(.status.conditions[]? | select(.type == "Ready").status) \([.status.containerStatuses[]?, .status.initContainerStatuses[]? | .restartCount] | add)"')
+ok "HPA de Core: 2 a 6 por CPU" \
+  "$("${K[@]}" get hpa core -o jsonpath='{.spec.minReplicas}-{.spec.maxReplicas} {.spec.metrics[0].resource.name}')" "2-6 cpu"
+for _ in $(seq 30); do
+  cpu="$("${K[@]}" get hpa core -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}')"
+  [ -n "$cpu" ] && break
+  sleep 2
+done
+ok "HPA de Core lee la CPU" "$([ -n "$cpu" ] && echo sí)" sí
+ok "PDB de Core" "$("${K[@]}" get pdb core -o jsonpath='{.spec.minAvailable}')" 1
+
+echo "== Migraciones con dos réplicas [$SECONDS s]"
+sql() { "${K[@]}" exec postgres-0 -- psql -U propuestas -d propuestas -Atqc "$1" 2>/dev/null; }
+ok "historial de Flyway: $MIGRACIONES filas, sin repetir, todas correctas" \
+  "$(sql "SELECT count(*), count(DISTINCT version), count(DISTINCT installed_rank), bool_and(success) FROM flyway_schema_history")" \
+  "$MIGRACIONES|$MIGRACIONES|$MIGRACIONES|t"
+ok "versiones 001 a $(printf %03d "$MIGRACIONES") en orden" \
+  "$(sql "SELECT string_agg(version, ' ' ORDER BY installed_rank) FROM flyway_schema_history")" \
+  "$(seq -f %03g -s ' ' 1 "$MIGRACIONES")"
+# Una réplica aplica y la otra encuentra el esquema al día. Si los pods se recrearon, ninguna aplica.
+aplicaron=0
+for pod in $("${K[@]}" get pods -l app.kubernetes.io/name=core -o name); do
+  linea="$("${K[@]}" logs "$pod" -c core | grep '^{' | jq -r 'select(.loggerName | startswith("org.flywaydb.core.internal.command.DbMigrate")) | .message' |
+    grep -E 'Successfully applied|up to date')"
+  echo "      ${pod#pod/}: $linea"
+  grep -qE 'Successfully applied [1-9]' <<<"$linea" && aplicaron=$((aplicaron + 1))
+  ok "${pod#pod/} terminó Flyway" "$([ -n "$linea" ] && echo sí)" sí
+done
+ok "como mucho una réplica aplicó migraciones" "$([ "$aplicaron" -le 1 ] && echo sí)" sí
+
+echo "== Ingress: lo publicado [$SECONDS s]"
+codigo() { curl -s -o "$TMP/cuerpo" -w '%{http_code}' "$@"; }
+ok "web responde en /" "$(codigo "$APP/")" 200
+cp "$TMP/cuerpo" "$TMP/web"
+ok "web entrega la aplicación" "$(grep -c '<div id="root">' "$TMP/web")" 1
+ok "API responde en /api" "$(codigo "$APP/api/v1/config/display")" 200
+# La clave sale del Secret y llega a curl por la entrada estándar, nunca como argumento.
+login() { # correo, clave
+  CLAVE="$2" jq -n --arg e "$1" '{email: $e, password: env.CLAVE}' |
+    curl -s -o "$TMP/login" -w '%{http_code}' -H 'Content-Type: application/json' --data @- "$APP/api/v1/auth/login"
+}
+CLAVE_ADMIN="$("${K[@]}" get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d)"
+ok "inicio de sesión de admin con la clave del Secret" "$(login admin@uce.edu.ec "$CLAVE_ADMIN")" 200
+TOKEN="$(jq -r '.accessToken // empty' "$TMP/login")"
+ok "el inicio de sesión entrega un token" "$([ -n "$TOKEN" ] && echo sí)" sí
+ok "la clave pública de ejemplo ya no entra" "$(login admin@uce.edu.ec admin)" 401
+ok "la API acepta el token" "$(curl -s -o /dev/null -w '%{http_code}' -K <(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN") "$APP/api/v1/proyectos")" 200
+
+echo "== Ingress: lo que no se publica [$SECONDS s]"
+for r in /q/health /q/health/live /q/health/ready /q/metrics /q/openapi /q/swagger-ui /api/q/metrics; do
+  ok "$r no responde" "$(codigo "$APP$r")" 404
+done
+# Lo que no es /api ni /q cae en la web, que devuelve la propia aplicación.
+for r in /internal/v1/export /propuestas-documentos/exports/ /metrics; do
+  codigo "$APP$r" >/dev/null
+  ok "$r entrega la web, no el servicio" "$(cmp -s "$TMP/cuerpo" "$TMP/web" && echo web)" web
+done
+ok "POST a Documentos no llega" "$(codigo -X POST -H 'Content-Type: application/json' -d '{}' "$APP/internal/v1/export")" 405
+for h in documentos rustfs prometheus mailpit core; do
+  ok "host $h sin ruta" "$(codigo -H "Host: $h" "$APP/")" 404
+done
+
+echo "== Red entre los pods reales [$SECONDS s]"
+conecta() { # deployment, destino, puerto, esperado
+  local r
+  for _ in 1 2 3; do
+    # shellcheck disable=SC2016 # se expande dentro del pod
+    r="$("${K[@]}" exec "deploy/$1" -- bash -c 'timeout 3 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null && echo pasa || echo bloqueado' sh "$2" "$3" 2>/dev/null </dev/null)"
+    [ "$r" = "$4" ] && break
+  done
+  ok "$1 -> $2:$3 $4" "$r" "$4"
+}
+conecta core documentos 8081 pasa
+conecta core postgres 5432 pasa
+conecta core rustfs 9000 pasa
+conecta core mailpit 1025 pasa
+conecta documentos rustfs 9000 pasa
+conecta documentos postgres 5432 bloqueado
+conecta documentos core 8080 bloqueado
+conecta core documentos 9000 bloqueado
+
+echo "== Prometheus [$SECONDS s]"
+esperados="$("${K[@]}" get pods -l 'app.kubernetes.io/name in (core,documentos)' -o json |
+  jq -r '[.items[] | "\(.metadata.labels["app.kubernetes.io/name"]) \(.status.podIP):9000 up"] | sort | join(",")')"
+for _ in $(seq 20); do
+  vistos="$("${K[@]}" exec deploy/prometheus -- wget -qO- http://localhost:9090/api/v1/targets 2>/dev/null |
+    jq -r '[.data.activeTargets[] | "\(.labels.job) \(.labels.instance) \(.health)"] | sort | join(",")')"
+  [ "$vistos" = "$esperados" ] && break
+  sleep 3
+done
+ok "cada réplica de Core y Documentos en UP" "$vistos" "$esperados"
+
+echo
+echo "Fallos: $FALLOS ($SECONDS s)"
+[ "$FALLOS" -eq 0 ]

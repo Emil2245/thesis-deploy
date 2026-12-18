@@ -25,16 +25,27 @@ docs/                         decisiones.md, runbook.md, evidencias/ (corridas v
 podman rootless (con `podman.socket`), `gh`, y la delegación de cgroups `cpuset`
 (ver [docs/decisiones.md](docs/decisiones.md)). Las CLIs se instalan con `scripts/install-tools.sh`.
 
-## Plataforma local para microservicios (en curso)
+## Microservicios en k3d (en curso)
 
-Manifiestos nuevos en `k8s/base` y `k8s/overlays/local`: PostgreSQL, RustFS, Prometheus y Mailpit en un clúster
-k3d. Core, Documentos y web aún no se despliegan aquí. Requiere Docker, k3d, kubectl, jq y openssl.
+Manifiestos nuevos en `k8s/base` y `k8s/overlays/local`: Core (2 a 6 réplicas), Documentos y web, con PostgreSQL,
+RustFS, Prometheus y Mailpit, en un clúster k3d. Aplicación en http://propuestas.localhost:8090 (`/api` va a Core y
+`/` a la web; Documentos, RustFS, `/q` y las métricas no se publican). Requiere Docker, k3d, kubectl, jq, openssl,
+git y curl, y unos 3 GB de memoria libre.
 
 ```bash
-scripts/plataforma-up.sh        # clúster, claves y servicios; se puede repetir. PUERTO=18080 si el 8090 está ocupado
-tests/plataforma.sh             # comprueba permisos, red, datos y métricas; reinicia PostgreSQL y RustFS
+scripts/local-up.sh             # todo con un comando: clúster, imágenes, claves, plataforma y aplicación; se puede repetir
+tests/aplicacion.sh             # pods, migraciones, rutas del ingress, inicio de sesión, red y Prometheus
+tests/plataforma.sh             # permisos, red, datos y métricas de la plataforma; reinicia PostgreSQL y RustFS
+scripts/validate.sh             # sin clúster: Kustomize, kubeconform 1.37.1 estricto, Trivy y sintaxis de los scripts
 scripts/cluster-down.sh         # borra el clúster y TODOS sus datos
 ```
+
+`scripts/imagenes.sh` construye las tres imágenes desde los worktrees `k3d` del backend y el frontend
+(`BACKEND_DIR` / `FRONTEND_DIR` para otros), las etiqueta con el commit corto, comprueba en cada nodo que se
+importaron y escribe las etiquetas en `k8s/overlays/local/imagenes/kustomization.yaml`. Exige el repositorio sin
+cambios sin confirmar. Si el 8090 está ocupado, `PUERTO=18080`; entonces hay que cambiar también la dirección de
+`k8s/overlays/local/core.yaml` (enlaces de los correos y CORS). Los manifiestos antiguos se revisan con
+`scripts/validate-antiguo.sh` hasta que se retiren.
 
 El contexto `k3d-propuestas` se añade a `~/.kube/config` (Headlamp lo ve) sin cambiar el activo. Las claves se
 generan una vez y viven solo en el clúster. Para leer la de `admin@uce.edu.ec`:
