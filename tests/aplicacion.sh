@@ -29,6 +29,12 @@ while read -r pod listo reinicios; do
   ok "$pod con UID $UID_ESPERADO" "$("${K[@]}" exec "$pod" -- id -u 2>/dev/null </dev/null)" "$UID_ESPERADO"
 done < <("${K[@]}" get pods -l '!prueba,!job-name' -o json | jq -r '.items[] |
   "\(.metadata.name) \(.status.conditions[]? | select(.type == "Ready").status) \([.status.containerStatuses[]?, .status.initContainerStatuses[]? | .restartCount] | add)"')
+# Todos los contenedores (también init y Jobs) sin privilegios: lo que exigirá OpenShift.
+while read -r contenedor estado; do
+  ok "$contenedor sin privilegios" "$estado" "noroot sin-escalada raíz-solo-lectura sin-capacidades sin-token"
+done < <("${K[@]}" get pods -o json | jq -r '.items[] | .metadata.name as $p | .spec as $s |
+  ($s.containers + ($s.initContainers // []))[] | .securityContext as $c |
+  "\($p)/\(.name) \(if ($c.runAsNonRoot // $s.securityContext.runAsNonRoot) == true and ($c.privileged // false) == false then "noroot" else "ROOT" end) \(if $c.allowPrivilegeEscalation == false then "sin-escalada" else "ESCALADA" end) \(if $c.readOnlyRootFilesystem == true then "raíz-solo-lectura" else "RAÍZ-ESCRIBIBLE" end) \(if ($c.capabilities.drop // []) == ["ALL"] and ($c.capabilities.add // []) == [] then "sin-capacidades" else "CAPACIDADES" end) \(if $s.automountServiceAccountToken == false and ($s.hostNetwork // false) == false then "sin-token" else "TOKEN-O-RED-DEL-NODO" end)"')
 ok "HPA de Core: 2 a 6 por CPU" \
   "$("${K[@]}" get hpa core -o jsonpath='{.spec.minReplicas}-{.spec.maxReplicas} {.spec.metrics[0].resource.name}')" "2-6 cpu"
 for _ in $(seq 30); do
