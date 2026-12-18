@@ -1,6 +1,6 @@
 [submodule "apps/backend"]
 	path = apps/backend
-	url = https://github.com/emil2245/thesis-back-quarkus
+	url = https://github.com/Emil2245/thesis-back-quarkus.git
 [submodule "apps/frontend"]
 	path = apps/frontend
-	url = https://github.com/emil2245/thesis-front-react
+	url = https://github.com/Emil2245/thesis-front-react.git
