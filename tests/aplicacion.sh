@@ -71,8 +71,9 @@ while read -r contenedor estado; do
 done < <("${K[@]}" get pods -o json | jq -r '.items[] | .metadata.name as $p | .spec as $s |
   ($s.containers + ($s.initContainers // []))[] | .securityContext as $c |
   "\($p)/\(.name) \(if ($c.runAsNonRoot // $s.securityContext.runAsNonRoot) == true and ($c.privileged // false) == false then "noroot" else "ROOT" end) \(if $c.allowPrivilegeEscalation == false then "sin-escalada" else "ESCALADA" end) \(if $c.readOnlyRootFilesystem == true then "raíz-solo-lectura" else "RAÍZ-ESCRIBIBLE" end) \(if ($c.capabilities.drop // []) == ["ALL"] and ($c.capabilities.add // []) == [] then "sin-capacidades" else "CAPACIDADES" end) \(if $s.automountServiceAccountToken == false and ($s.hostNetwork // false) == false then "sin-token" else "TOKEN-O-RED-DEL-NODO" end)"')
-ok "HPA de Core: 2 a 6 por CPU" \
-  "$("${K[@]}" get hpa core -o jsonpath='{.spec.minReplicas}-{.spec.maxReplicas} {.spec.metrics[0].resource.name}')" "2-6 cpu"
+# En la laptop, hasta 4 réplicas (overlay local); la base conserva 2–6.
+ok "HPA de Core: 2 a 4 por CPU" \
+  "$("${K[@]}" get hpa core -o jsonpath='{.spec.minReplicas}-{.spec.maxReplicas} {.spec.metrics[0].resource.name}')" "2-4 cpu"
 for _ in $(seq 30); do
   cpu="$("${K[@]}" get hpa core -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}')"
   [ -n "$cpu" ] && break

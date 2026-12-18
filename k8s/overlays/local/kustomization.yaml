@@ -17,6 +17,13 @@ labels:
 patches:
   - path: core.yaml
   - path: ingress.yaml
+  # En la laptop Core escala hasta 4 réplicas (decisión del 2026-12-18); la base conserva 2–6 para
+  # OpenShift.
+  - target: {kind: HorizontalPodAutoscaler, name: core}
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 4
   - target: {kind: Ingress, name: propuestas}
     patch: |-
       - op: add
