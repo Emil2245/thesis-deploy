@@ -1,0 +1,28 @@
+{
+  "peticiones": 12445,
+  "peticiones_por_s_total": 41.41,
+  "tasa_error": 0,
+  "fallos": 0,
+  "p95_ms": 10.2,
+  "p99_ms": 48.9,
+  "max_ms": 344.3,
+  "vus_max": 20,
+  "umbrales_cumplidos": {
+    "http_req_duration{scenario:carga} p(95)<2000": true,
+    "http_req_failed{scenario:carga} rate<0.01": true,
+    "checks{scenario:carga} rate>0.99": true
+  },
+  "inicio_carga": "2026-12-18T18:09:54.669000+00:00",
+  "fin_carga": "2026-12-18T18:14:56+00:00",
+  "replicas_max_deseadas": 4,
+  "replicas_max_listas": 4,
+  "up_prometheus_max": 4,
+  "cpu_hpa_max_pct": 100,
+  "s_hasta_primera_deseada": 70,
+  "s_hasta_primera_lista": 80,
+  "s_desde_fin_hasta_2_replicas": 43,
+  "mem_core_max_mib": 710,
+  "mem_documentos_max_mib": 469,
+  "muestras": 38,
+  "fallos_por_codigo": {}
+}

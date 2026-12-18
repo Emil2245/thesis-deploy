@@ -27,7 +27,7 @@ podman rootless (con `podman.socket`), `gh`, y la delegación de cgroups `cpuset
 
 ## Microservicios en k3d (en curso)
 
-Manifiestos nuevos en `k8s/base` y `k8s/overlays/local`: Core (2 a 6 réplicas), Documentos y web, con PostgreSQL,
+Manifiestos nuevos en `k8s/base` y `k8s/overlays/local`: Core (2 a 6 réplicas en la base; 2 a 4 en la laptop), Documentos y web, con PostgreSQL,
 RustFS, Prometheus y Mailpit, en un clúster k3d. Aplicación en http://propuestas.localhost:8090 (`/api` va a Core y
 `/` a la web; Documentos, RustFS, `/q` y las métricas no se publican). Requiere Docker, k3d, kubectl, jq, openssl,
 git y curl, y unos 3 GB de memoria libre.
@@ -38,6 +38,17 @@ tests/aplicacion.sh             # pods, migraciones, rutas del ingress, inicio d
 tests/plataforma.sh             # permisos, red, datos y métricas de la plataforma; reinicia PostgreSQL y RustFS
 scripts/validate.sh             # sin clúster: Kustomize, kubeconform 1.37.1 estricto, Trivy y sintaxis de los scripts
 scripts/cluster-down.sh         # borra el clúster y TODOS sus datos
+```
+
+Carga y resiliencia (E5), con k6 en la misma laptop y prioridad mínima; cada una toma los candados de turno y del
+clúster, exige 6 GB libres y se detiene si quedan menos de 3 GB. Resultados en
+[docs/evidencias/k3d-microservicios](docs/evidencias/k3d-microservicios/README.md):
+
+```bash
+tests/run-hpa.sh                       # escalado de Core: 0→20 usuarios en 1 min, 3 min y bajada en 1 min
+tests/resiliencia.sh caidas            # borra un pod de Core, el de Documentos y el de web bajo carga
+tests/resiliencia.sh actualizaciones   # rollout restart de Core y de Documentos bajo carga
+tests/exportaciones.sh                 # 5 y 10 exportaciones pesadas a la vez, Documentos con 1 y 2 réplicas
 ```
 
 `scripts/imagenes.sh` construye las tres imágenes desde los worktrees `k3d` del backend y el frontend

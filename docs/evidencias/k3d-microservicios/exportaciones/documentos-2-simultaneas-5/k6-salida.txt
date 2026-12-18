@@ -1,0 +1,46 @@
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration{scenario:carga}
+    ✗ 'p(95)<2000' p(95)=2.85s
+
+    http_req_failed{scenario:carga}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 31      5.745305/s
+    checks_succeeded...: 100.00% 31 out of 31
+    checks_failed......: 0.00%   0 out of 31
+
+    ✓ login 200
+    ✓ exportar apus xlsx 200
+    ✓ descarga 200
+    ✓ exportar apus pdf 200
+
+    HTTP
+    http_req_duration..............: avg=719.24ms min=14.56ms  med=83.99ms  p(90)=2.22s p(95)=2.83s p(99)=3.69s max=3.96s
+      { expected_response:true }...: avg=719.24ms min=14.56ms  med=83.99ms  p(90)=2.22s p(95)=2.83s p(99)=3.69s max=3.96s
+      { scenario:carga }...........: avg=740.41ms min=14.56ms  med=297.82ms p(90)=2.25s p(95)=2.85s p(99)=3.7s  max=3.96s
+    http_req_failed................: 0.00% 0 out of 31
+      { scenario:carga }...........: 0.00% 0 out of 30
+    http_reqs......................: 31    5.745305/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.48s    min=575.86ms med=910.43ms p(90)=2.9s  p(95)=3.37s p(99)=3.86s max=3.98s
+    iterations.....................: 15    2.779986/s
+    vus............................: 3     min=3       max=5
+    vus_max........................: 5     min=5       max=5
+
+    NETWORK
+    data_received..................: 11 MB 2.0 MB/s
+    data_sent......................: 16 kB 3.0 kB/s
+
+
+
+time="2026-12-18T14:01:51-05:00" level=error msg="thresholds on metrics 'http_req_duration{scenario:carga}' have been crossed"

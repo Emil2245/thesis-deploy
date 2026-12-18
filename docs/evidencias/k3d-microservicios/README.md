@@ -1,0 +1,129 @@
+# E5 — Resiliencia y carga en k3d (2026-12-18)
+
+Pruebas de la etapa E5 del plan «microservicios en k3d» contra la aplicación en
+`http://propuestas.localhost:8090`, solo por el ingress. Metas: **menos de 1 % de errores y p95 por
+debajo de 2 s**. Un 409 o un 5xx cuentan como fallo: k6 exige el código esperado en cada petición.
+
+> **Límite.** k6 y el clúster comparten la misma laptop, que el autor seguía usando. La carga es
+> ligera a propósito: demuestra el escalado, la recuperación y la ausencia de cortes, no la capacidad
+> máxima. Estos resultados **no son comparables** con los del laboratorio Xeon ni con los de Floci.
+
+## Entorno
+
+| | |
+|---|---|
+| Equipo | Intel Core Ultra 7 155U (14 hilos), 32 GB de RAM (31 GiB) y 8 GiB de swap; Fedora, kernel 7.3.8 |
+| Clúster | k3d 5.9.0 con k3s v1.37.1+k3s1: 1 servidor y 2 agentes, contenedores de Docker 29.10.1 en la misma laptop |
+| Imágenes | core y documentos `cf640e0`, web `eda46c1` (corridas finales) |
+| Réplicas | Core de 2 a 4 por CPU al 60 % (HPA del overlay local; la base conserva 2–6), Documentos 1, web 1 |
+| Recursos | sin cambios: Core 250m/384Mi (límite 768Mi), Documentos 100m/256Mi (límite 768Mi) |
+| Generador | k6 2.4.0 con `nice -n 19`, bajo los candados de turno y del clúster |
+| Métricas | Prometheus 3.17.0 del clúster (por `port-forward`), HPA y `kubectl top` |
+| Memoria libre | se exigió ≥ 6 GB y swap ≤ 50 % antes de cada corrida; la mínima medida fue 15 080 MiB. El vigilante (aborta por debajo de 3 GB) no actuó nunca |
+
+## Método
+
+- **Usuario de carga** (`tests/load/common.js`): la cuenta sembrada `john@uce.edu.ec` (clave leída del
+  Secret `core`, solo en el entorno de k6). El setup crea un proyecto exportable por API (4 insumos,
+  6 APUs con especificación, 2 capítulos, 6 rubros y cronograma completo) y el teardown lo borra.
+  Cada usuario inicia sesión una vez y luego, en cada iteración: carga la web (`/`), lista proyectos,
+  lee un presupuesto (el creado o el sembrado de 298 APUs, al 50 %), su lista de APUs y uno de ellos;
+  con probabilidad 0,1 exporta uno de los 8 formatos del proyecto creado (POST con clave UUIDv7 nueva
+  y descarga por el ticket). Pausa de 1 a 3 s.
+- **Escalado** (`tests/run-hpa.sh`): 0→20 usuarios en 1 min, 3 min a 20 y bajada en 1 min. Línea de
+  tiempo cada 10 s (`tests/record-timeline.sh`) hasta que Core vuelve a 2 réplicas.
+- **Caídas y actualizaciones** (`tests/resiliencia.sh`): 20 usuarios constantes durante 7 min; tras
+  60 s, un evento cada vez (borrar el pod, o `rollout restart`), espera a que el servicio esté listo
+  y observa 45 s más. Los fallos de k6 se asignan al evento por su hora.
+- **Exportaciones simultáneas** (`tests/exportaciones.sh`): 5 y 10 usuarios a la vez, 3 exportaciones
+  cada uno, de los formatos más pesados (APUs del presupuesto de 298 rubros en PDF, ~0,9 MB, y en
+  XLSX por pestañas, ~0,5 MB), con Documentos en 1 y en 2 réplicas.
+
+## Resultados (corridas finales, imágenes `cf640e0`)
+
+| Prueba | Peticiones | Errores | p95 | Resultado |
+|---|---:|---:|---:|---|
+| Escalado, 20 usuarios | 12 254 | 0 (0 %) | 10,9 ms | Core 2 → **4** réplicas (el máximo local). CPU del HPA hasta 98 %. Primera réplica nueva deseada a los 79 s del inicio de la carga y lista a los **90 s**. Vuelta a 2 réplicas **40 s** después del fin de k6 |
+| Caídas, 20 usuarios | 21 638 | 25 (0,12 %) | 9,5 ms | Ver tabla de eventos |
+| Actualizaciones, 20 usuarios | 21 523 | 0 (0 %) | 11,0 ms | Ver tabla de eventos |
+
+Con 20 usuarios el HPA ya llegó al máximo de 4: no hizo falta subir a 40. Las metas (errores < 1 %,
+p95 < 2 s) se cumplen en las tres corridas con carga de usuarios.
+
+**Bajada del HPA.** La estabilización de bajada es de 120 s. Con 4 réplicas la CPU cayó al 25–35 %,
+así que la recomendación de bajar se mantuvo 2 min **durante** la meseta y el HPA pasó a 3 réplicas
+unos 30 s antes de que terminara k6; con la carga ya en cero, pasó a 2 a los 40 s. Al subir pasó de 2
+a 4 de una vez (CPU 96 % → ⌈2 × 96 / 60⌉ = 4). La CPU alta del principio incluye el calentamiento de
+la JVM (JIT) de las réplicas.
+
+**Eventos**
+
+| Evento | Listo de nuevo | Fallos | Explicación |
+|---|---:|---:|---|
+| Borrar un pod de Core (2 réplicas) | 7 s | **0** | La otra réplica atendió todo; `preStop` de 10 s y la sonda de preparación sacan el pod del ingress antes de cerrar. Al quedarse sola, su CPU subió al 130 % del request y el HPA pasó a 4 réplicas. El PDB (`minAvailable: 1`) no interviene en un `delete pod` (solo en desalojos) |
+| Borrar el pod de Documentos (1 réplica) | 6 s | 5 exportaciones (503) | Con una sola réplica no hay a quién enviar la exportación hasta que arranca la nueva. Core responde **503 `documentos-no-disponible`** (error claro y reintentable); el resto de la aplicación siguió sin fallos. Fallos entre 1,0 y 5,4 s tras el borrado |
+| Borrar el pod de web (1 réplica) | 2 s | 20 cargas de `/` (503 del ingress) | El ingress se queda sin destino hasta que la réplica nueva está lista y la ve: fallos entre 0,9 y 2,8 s. La API no se ve afectada |
+| `rollout restart` de Core | 27 s | **0** | `maxSurge: 1`, `maxUnavailable: 0`, preparación y `preStop` |
+| `rollout restart` de Documentos | 5 s | **0** | La réplica nueva está lista antes de retirar la vieja |
+
+No se cambiaron las réplicas de Documentos ni de web para ocultar sus cortes: con 1 réplica, borrar el
+pod corta su servicio durante el arranque del reemplazo (unos 5 s y 2 s).
+
+**Exportaciones pesadas simultáneas** (`exportaciones/`)
+
+| Documentos | Simultáneas | Peticiones | Errores | p95 | Máximo | Memoria máx. Core / Documentos (`kubectl top`) |
+|---:|---:|---:|---:|---:|---:|---|
+| 1 | 5 | 30 | 0 | 4,76 s | 5,34 s | 360 / 118 MiB |
+| 1 | 10 | 60 | 0 | 2,76 s | 3,33 s | 476 / 492 MiB |
+| 2 | 5 | 30 | 0 | 2,86 s | 3,96 s | 508 / 477 MiB |
+| 2 | 10 | 60 | 0 | 1,93 s | 2,61 s | 541 / 569 MiB |
+
+**Sin reinicios** de Core ni de Documentos (`exportaciones/resumen.json`). Memoria de la JVM según
+Prometheus: hasta 402 MiB en Core y 307 MiB en Documentos (heap + no heap). Al terminar, Documentos
+volvió a 1 réplica. La meta de p95 < 2 s **no se cumple** en esta ráfaga salvo con 2 réplicas y 10 a
+la vez; la causa es la cola: cada réplica genera 2 documentos a la vez y generar los APUs de 298
+rubros tarda alrededor de 1 s (XLSX) aislado, así que la 5.ª exportación espera turno. La primera
+fila incluye además el calentamiento de la JVM tras el despliegue. La meta se fijó para la carga de
+usuarios, que sí la cumple; aquí se anota el incumplimiento con su causa y no se ajusta.
+
+## Fallos encontrados y corrección
+
+| Fallo | Evidencia | Corrección |
+|---|---|---|
+| Al borrar el pod de Documentos, la exportación del **cronograma** daba **500** (las de presupuesto y APUs ya daban 503 desde E4) | `caidas-imagen-1f6a105/`: 2 × 500 en `CronogramaExportPostResource` (reconciliación sin capturar) | Backend `f099268`: 503 `documentos-no-disponible` también en el cronograma, con su prueba en `CronogramaExportResourceIT`. `caidas-imagen-f099268/` y `caidas/`: solo 503 |
+| Con 10 exportaciones pesadas a la vez, **Core y Documentos morían por memoria** (OOMKilled: Core una vez y Documentos tres, también con 2 réplicas) y fallaban todas las exportaciones de la ráfaga (502/503) | `exportaciones-imagen-f099268-oom/` (`resumen.json`: `OOMKilled`) | Dos causas. (1) La JVM tenía el heap al 75 % del límite (576 MiB de 768): heap, metaspace (~120 MiB en Core), código, hilos y memoria nativa superaban el límite y el kernel mataba el pod. Con el heap al 50 % (prueba intermedia, `exportaciones-heap50-sin-limite/`) Core aguantó, pero Documentos murió por `OutOfMemoryError: Java heap space`: (2) cada generación arma el archivo entero en memoria y no había límite de concurrencia. Backend `9b140cd`: como máximo 2 generaciones por réplica (`DOCUMENTOS_GENERACION_CONCURRENCIA`), las demás esperan turno hasta 15 s y si no, 503 con `Retry-After`; prueba `LimiteGeneracionTest`. Backend `cf640e0`: `MaxRAMPercentage=50` en las dos imágenes. Los recursos de los pods no se cambiaron. `exportaciones/`: 0 errores y 0 reinicios |
+
+En las actualizaciones bajo carga no hubo cortes en Core (0 fallos en las dos corridas), así que no
+hizo falta tocar sondas, `preStop` ni el cierre de Quarkus.
+
+## Archivos
+
+Cada carpeta de prueba tiene `k6-resumen.json` (resumen de k6), `k6-salida.txt` (salida de k6, con una
+línea `FALLO <hora> <petición> <código>` por fallo), `linea-de-tiempo.csv` (cada 10 s: CPU y réplicas
+deseadas del HPA, réplicas de Core del Deployment y listas, Core en UP según Prometheus, réplicas listas
+de Documentos y web, y memoria máxima de sus pods según `kubectl top`), `linea-de-tiempo.svg` (gráfico),
+`marcas.json` (horas, reinicios y memoria libre mínima), `resumen.json` (lo calculado por
+`tests/load/analizar.py`), `eventos.csv` (caídas y actualizaciones) y `prometheus/` (las consultas en
+`consultas.txt` y su resultado en JSON, paso de 10 s).
+
+| Carpeta | Contenido |
+|---|---|
+| `escalado/`, `caidas/`, `actualizaciones/`, `exportaciones/` | Corridas finales (imágenes `cf640e0`) |
+| `escalado-imagen-1f6a105/` | Primera corrida de escalado, antes de las correcciones: mismos resultados (0 errores, p95 10,2 ms, 2 → 4 réplicas, lista a los 80 s, vuelta a 2 a los 43 s) |
+| `caidas-imagen-1f6a105/` | Caídas con el 500 del cronograma |
+| `caidas-imagen-f099268/`, `actualizaciones-imagen-f099268/` | Caídas y actualizaciones tras corregir el 500 (heap al 75 %) |
+| `exportaciones-imagen-f099268-oom/` | Ráfaga de exportaciones con los OOMKilled |
+| `exportaciones-heap50-sin-limite/` | Prueba intermedia: heap al 50 % (variable puesta a mano) sin límite de generaciones; Core sin reinicios, Documentos muere por `OutOfMemoryError` (2 reinicios) |
+
+No se guardan claves ni tokens: la clave de la cuenta sembrada solo vive en el entorno de k6.
+
+## Lo que no se comprobó
+
+- La capacidad máxima: la carga es ligera y comparte la CPU con el clúster y con el uso normal de la
+  laptop.
+- Documentos no tiene `preStop`. Sus dos actualizaciones bajo carga no dieron fallos, pero con unas
+  0,8 exportaciones por segundo solo pasaron unas pocas durante el cambio de pod: la ausencia de
+  carrera no está demostrada.
+- El efecto del PDB ante desalojos (`kubectl drain`): se borraron pods, que el PDB no limita.
+- `kubectl top` y Prometheus muestrean cada 10–15 s; un pico de memoria más corto puede no aparecer.
+  La ausencia de reinicios sí está comprobada.

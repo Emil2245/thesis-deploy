@@ -1,0 +1,82 @@
+time="2026-12-18T13:18:41-05:00" level=info msg="SETUP-FIN 2026-12-18T18:18:41.259Z apus=6 grande=true" source=console
+time="2026-12-18T13:20:37-05:00" level=warning msg="FALLO 2026-12-18T18:20:37.402Z exportar 503 1503" source=console
+time="2026-12-18T13:20:39-05:00" level=warning msg="FALLO 2026-12-18T18:20:39.705Z exportar 503 1503" source=console
+time="2026-12-18T13:20:39-05:00" level=warning msg="FALLO 2026-12-18T18:20:39.862Z exportar 500 1500" source=console
+time="2026-12-18T13:20:40-05:00" level=warning msg="FALLO 2026-12-18T18:20:40.617Z exportar 503 1503" source=console
+time="2026-12-18T13:20:41-05:00" level=warning msg="FALLO 2026-12-18T18:20:41.719Z exportar 503 1503" source=console
+time="2026-12-18T13:20:43-05:00" level=warning msg="FALLO 2026-12-18T18:20:43.088Z exportar 503 1503" source=console
+time="2026-12-18T13:20:45-05:00" level=warning msg="FALLO 2026-12-18T18:20:45.184Z exportar 500 1500" source=console
+time="2026-12-18T13:21:28-05:00" level=warning msg="FALLO 2026-12-18T18:21:28.975Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.124Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.159Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.187Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.258Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.412Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.415Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.456Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.513Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.533Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.745Z web 503 1503" source=console
+time="2026-12-18T13:21:29-05:00" level=warning msg="FALLO 2026-12-18T18:21:29.768Z web 503 1503" source=console
+time="2026-12-18T13:21:30-05:00" level=warning msg="FALLO 2026-12-18T18:21:30.146Z web 503 1503" source=console
+time="2026-12-18T13:21:30-05:00" level=warning msg="FALLO 2026-12-18T18:21:30.218Z web 503 1503" source=console
+time="2026-12-18T13:21:30-05:00" level=warning msg="FALLO 2026-12-18T18:21:30.240Z web 503 1503" source=console
+time="2026-12-18T13:21:30-05:00" level=warning msg="FALLO 2026-12-18T18:21:30.294Z web 503 1503" source=console
+time="2026-12-18T13:21:30-05:00" level=warning msg="FALLO 2026-12-18T18:21:30.438Z web 503 1503" source=console
+time="2026-12-18T13:21:30-05:00" level=warning msg="FALLO 2026-12-18T18:21:30.467Z web 503 1503" source=console
+time="2026-12-18T13:21:30-05:00" level=warning msg="FALLO 2026-12-18T18:21:30.661Z web 503 1503" source=console
+time="2026-12-18T13:21:30-05:00" level=warning msg="FALLO 2026-12-18T18:21:30.757Z web 503 1503" source=console
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✓ 'rate>0.99' rate=99.87%
+
+    http_req_duration{scenario:carga}
+    ✓ 'p(95)<2000' p(95)=8.36ms
+
+    http_req_failed{scenario:carga}
+    ✓ 'rate<0.01' rate=0.12%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 21872  51.722502/s
+    checks_succeeded...: 99.87% 21845 out of 21872
+    checks_failed......: 0.12%  27 out of 21872
+
+    ✓ login 200
+    ✗ web 200
+      ↳  99% — ✓ 4183 / ✗ 20
+    ✓ proyectos 200
+    ✓ presupuesto 200
+    ✓ apus 200
+    ✓ apu 200
+    ✗ exportar 200
+      ↳  98% — ✓ 414 / ✗ 7
+    ✓ descarga 200
+
+    CUSTOM
+    fallos.........................: 27     0.063849/s
+
+    HTTP
+    http_req_duration..............: avg=5.46ms min=315.39µs med=3.67ms p(90)=6.83ms p(95)=8.48ms p(99)=44.59ms max=3.98s
+      { expected_response:true }...: avg=5.18ms min=648.15µs med=3.68ms p(90)=6.83ms p(95)=8.47ms p(99)=44.51ms max=2.83s
+      { scenario:carga }...........: avg=5.44ms min=315.39µs med=3.67ms p(90)=6.8ms  p(95)=8.36ms p(99)=44.52ms max=3.98s
+    http_req_failed................: 0.12%  27 out of 21933
+      { scenario:carga }...........: 0.12%  27 out of 21870
+    http_reqs......................: 21933  51.866754/s
+
+    EXECUTION
+    iteration_duration.............: avg=2s     min=1.01s    med=1.99s  p(90)=2.81s  p(95)=2.91s  p(99)=3s      max=5.83s
+    iterations.....................: 4203   9.939177/s
+    vus............................: 8      min=8           max=20
+    vus_max........................: 20     min=20          max=20
+
+    NETWORK
+    data_received..................: 266 MB 628 kB/s
+    data_sent......................: 14 MB  33 kB/s
+
+
+
