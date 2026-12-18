@@ -38,7 +38,26 @@ api() { # método, ruta, [cuerpo], [cabecera] -> RC, RB, SEG (segundos)
 }
 exportar() { api POST "/documentos/presupuesto/$PR/exportaciones" '{"formato":"xlsx"}' "Idempotency-Key: $(uuid7)"; }
 descargar() { curl -s -m 60 -o /dev/null -w '%{http_code}' "$APP$1"; }
-core_pods() { "${K[@]}" get pods -l app.kubernetes.io/name=core,'!prueba' -o json | jq -r '[.items[] | "\(.metadata.name):\(.status.containerStatuses[0].restartCount)"] | sort | join(" ")'; }
+core_json() { "${K[@]}" get pods -l app.kubernetes.io/name=core,'!prueba' -o json |
+  jq '[.items[] | {name: .metadata.name, uid: .metadata.uid, hash: .metadata.labels["pod-template-hash"],
+       restarts: ([.status.containerStatuses[]?.restartCount] | add // 0)}]'; }
+# Los pods originales siguen vivos (mismo UID) sin reinicios. El HPA puede añadir réplicas (nuevas, sin
+# reinicios y del mismo ReplicaSet) o quitar originales al bajar de escala: eso solo vale si el
+# ReplicaSet registró «Deleted pod: <nombre>» (SuccessfulDelete); cualquier otra desaparición es caída.
+core_estable() {
+  core_json >"$TMP/ahora.json"
+  "${K[@]}" get events --field-selector involvedObject.kind=ReplicaSet,reason=SuccessfulDelete -o json |
+    jq '[.items[].message | capture("Deleted pod: (?<n>\\S+)").n]' >"$TMP/borrados.json"
+  jq -nr --slurpfile antes "$TMP/antes.json" --slurpfile ahora "$TMP/ahora.json" --slurpfile borr "$TMP/borrados.json" '
+    ($antes[0]) as $a | ($ahora[0]) as $h | ($borr[0]) as $b | ($a[0].hash) as $hash |
+    [ ($a[] | . as $o | ($h | map(select(.uid == $o.uid)) | first) as $v |
+        if $v == null then (if ($b | index($o.name)) then empty else "\($o.name) desapareció sin bajada de escala" end)
+        elif $v.restarts != $o.restarts then "\($o.name) se reinició (\($o.restarts) → \($v.restarts))"
+        else empty end),
+      ($h[] | select(.hash != $hash) | "\(.name) es de otro ReplicaSet (\(.hash))"),
+      ($h[] | . as $v | select(($a | map(.uid) | index($v.uid)) == null and $v.restarts > 0) | "\(.name) (nuevo) se reinició") ]
+    | if length == 0 then "sí" else join("; ") end'
+}
 
 echo "== Datos y exportación de referencia [$SECONDS s]"
 ok "inicio de sesión de John" "$(login)" 200
@@ -62,8 +81,8 @@ api PATCH "/cronogramas/$(jq -r .id <<<"$RB")/actividades/$(jq -r '.actividades[
 ok "cronograma completo" "$(jq -r .estadoDistribucion <<<"$RB")" COMPLETO
 exportar
 ok "exportación de referencia" "$RC" 200
-ANTES="$(core_pods)"
-echo "      Core: $ANTES"
+core_json >"$TMP/antes.json"
+echo "      Core: $(jq -r 'map("\(.name):\(.restarts)") | join(" ")' "$TMP/antes.json")"
 
 caida() { # deployment
   local d="$1" ticket
@@ -96,7 +115,8 @@ caida() { # deployment
   done
   ok "se recupera sola: exportación 200 ($((SECONDS - t)) s tras estar lista)" "$RC" 200
   ok "y el archivo se descarga" "$(descargar "$(jq -r .downloadUrl <<<"$RB")")" 200
-  ok "Core no se reinició ni cambió de pods" "$(core_pods)" "$ANTES"
+  ok "Core: pods originales vivos y sin reinicios (el HPA puede escalar)" "$(core_estable)" sí
+  echo "      Core ahora: $(jq -r 'map("\(.name):\(.restarts)") | join(" ")' "$TMP/ahora.json")"
 }
 caida documentos
 caida rustfs
