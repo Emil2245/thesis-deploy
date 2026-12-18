@@ -1,0 +1,1 @@
+MemAvailable mínima durante la corrida: 15415 MiB

@@ -30,8 +30,11 @@ debajo de 2 s**. Un 409 o un 5xx cuentan como fallo: k6 exige el código esperad
   lee un presupuesto (el creado o el sembrado de 298 APUs, al 50 %), su lista de APUs y uno de ellos;
   con probabilidad 0,1 exporta uno de los 8 formatos del proyecto creado (POST con clave UUIDv7 nueva
   y descarga por el ticket). Pausa de 1 a 3 s.
-- **Escalado** (`tests/run-hpa.sh`): 0→20 usuarios en 1 min, 3 min a 20 y bajada en 1 min. Línea de
-  tiempo cada 10 s (`tests/record-timeline.sh`) hasta que Core vuelve a 2 réplicas.
+- **Escalado** (`tests/run-hpa.sh`): primero calienta la JVM de Core con 5 usuarios durante 90 s, sin
+  contarlo (`calentamiento/`), y espera a que Core esté en 2 réplicas. Luego 0→40 usuarios en 1 min,
+  3 min a 40 y bajada en 1 min, con 2 lecturas extra del presupuesto de 298 APUs por iteración
+  (`LECTURAS_GRANDES=2`) para que pese más en la CPU de Core. Línea de tiempo cada 10 s
+  (`tests/record-timeline.sh`) hasta que Core vuelve a 2 réplicas.
 - **Caídas y actualizaciones** (`tests/resiliencia.sh`): 20 usuarios constantes durante 7 min; tras
   60 s, un evento cada vez (borrar el pod, o `rollout restart`), espera a que el servicio esté listo
   y observa 45 s más. Los fallos de k6 se asignan al evento por su hora.
@@ -43,18 +46,35 @@ debajo de 2 s**. Un 409 o un 5xx cuentan como fallo: k6 exige el código esperad
 
 | Prueba | Peticiones | Errores | p95 | Resultado |
 |---|---:|---:|---:|---|
-| Escalado, 20 usuarios | 12 254 | 0 (0 %) | 10,9 ms | Core 2 → **4** réplicas (el máximo local). CPU del HPA hasta 98 %. Primera réplica nueva deseada a los 79 s del inicio de la carga y lista a los **90 s**. Vuelta a 2 réplicas **40 s** después del fin de k6 |
+| Escalado, JVM caliente, 40 usuarios (`escalado/`) | 34 218 | 0 (0 %) | 7,7 ms | Core 2 → **4** réplicas (el máximo local). CPU del HPA hasta 120 %. Primera réplica nueva deseada a los 70 s del inicio de la carga y lista a los **80 s**. Vuelta a 2 réplicas **104 s** después del fin de k6 |
+| Repetición seguida (`escalado-repeticion/`) | 34 020 | 0 (0 %) | 7,8 ms | 2 → **4** réplicas. CPU hasta 186 %. Deseada a los 70 s, lista a los **80 s**. Vuelta a 2 a los **94 s** |
 | Caídas, 20 usuarios | 21 638 | 25 (0,12 %) | 9,5 ms | Ver tabla de eventos |
 | Actualizaciones, 20 usuarios | 21 523 | 0 (0 %) | 11,0 ms | Ver tabla de eventos |
 
-Con 20 usuarios el HPA ya llegó al máximo de 4: no hizo falta subir a 40. Las metas (errores < 1 %,
-p95 < 2 s) se cumplen en las tres corridas con carga de usuarios.
+Las metas (errores < 1 %, p95 < 2 s) se cumplen en todas las corridas con carga de usuarios, y en
+las dos de escalado seguidas Core sube a 4 y vuelve a 2. Sin reinicios.
 
-**Bajada del HPA.** La estabilización de bajada es de 120 s. Con 4 réplicas la CPU cayó al 25–35 %,
-así que la recomendación de bajar se mantuvo 2 min **durante** la meseta y el HPA pasó a 3 réplicas
-unos 30 s antes de que terminara k6; con la carga ya en cero, pasó a 2 a los 40 s. Al subir pasó de 2
-a 4 de una vez (CPU 96 % → ⌈2 × 96 / 60⌉ = 4). La CPU alta del principio incluye el calentamiento de
-la JVM (JIT) de las réplicas.
+**Bajada del HPA.** En las dos corridas calientes, con 4 réplicas la CPU se quedó cerca del 60 %
+durante la meseta, así que el HPA mantuvo las 4. Al bajar la carga, la estabilización de 120 s retrasa
+la bajada: 4 → 3 y luego 3 → 2, entre 94 y 104 s después del fin de k6 (que incluye el minuto de
+bajada de usuarios).
+
+**JVM fría frente a caliente (hallazgo).** La escala depende mucho de lo caliente que esté la JVM:
+
+| Corrida | JVM | Usuarios | Lecturas extra | Peticiones | CPU máx. HPA | Réplicas máx. |
+|---|---|---:|---:|---:|---:|---:|
+| `escalado-jvm-fria/` | recién desplegada | 20 | 0 | 12 254 | 98 % | 4 |
+| Verificación del coordinador | horas arriba | 20 | 0 | 12 384 | 57 % | 2 (no escaló) |
+| `escalado-40u-caliente-1/` | 5 usuarios, 90 s | 40 | 0 | 24 569 | 148 % | 4 |
+| `escalado-40u-caliente-2/` | caliente tras la anterior | 40 | 0 | 24 786 | 57 % | 2 (no escaló) |
+| `escalado/`, `escalado-repeticion/` | 5 usuarios, 90 s | 40 | 2 | 34 218 / 34 020 | 120 % / 186 % | 4 / 4 |
+
+Con la JVM recién desplegada, el JIT compilando y el código aún interpretado consumen mucha más CPU
+por petición: 20 usuarios bastaban para escalar. Con la JVM ya caliente, la misma carga (y aun 40
+usuarios con el perfil ligero) se queda por debajo del 60 % y el HPA no escala, o escala solo si la
+JVM está a medio calentar. Por eso la medición se hace con la JVM caliente y una carga más pesada por
+usuario. En las corridas calientes, la CPU sube por encima del 100 % justo cuando llegan las réplicas
+nuevas, que arrancan frías.
 
 **Eventos**
 
@@ -108,7 +128,10 @@ de Documentos y web, y memoria máxima de sus pods según `kubectl top`), `linea
 
 | Carpeta | Contenido |
 |---|---|
-| `escalado/`, `caidas/`, `actualizaciones/`, `exportaciones/` | Corridas finales (imágenes `cf640e0`) |
+| `escalado/`, `escalado-repeticion/` | Escalado final con la JVM caliente, dos corridas seguidas (con su `calentamiento/`, que no se cuenta) |
+| `caidas/`, `actualizaciones/`, `exportaciones/` | Corridas finales (imágenes `cf640e0`) |
+| `escalado-jvm-fria/` | Escalado con 20 usuarios y la JVM recién desplegada (`cf640e0`) |
+| `escalado-40u-caliente-1/`, `escalado-40u-caliente-2/` | 40 usuarios con el perfil ligero y la JVM caliente: una escala y la otra no |
 | `escalado-imagen-1f6a105/` | Primera corrida de escalado, antes de las correcciones: mismos resultados (0 errores, p95 10,2 ms, 2 → 4 réplicas, lista a los 80 s, vuelta a 2 a los 43 s) |
 | `caidas-imagen-1f6a105/` | Caídas con el 500 del cronograma |
 | `caidas-imagen-f099268/`, `actualizaciones-imagen-f099268/` | Caídas y actualizaciones tras corregir el 500 (heap al 75 %) |

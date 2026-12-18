@@ -45,7 +45,7 @@ clúster, exige 6 GB libres y se detiene si quedan menos de 3 GB. Resultados en
 [docs/evidencias/k3d-microservicios](docs/evidencias/k3d-microservicios/README.md):
 
 ```bash
-tests/run-hpa.sh                       # escalado de Core: 0→20 usuarios en 1 min, 3 min y bajada en 1 min
+tests/run-hpa.sh                       # escalado de Core con la JVM caliente: 0→40 usuarios en 1 min, 3 min y bajada en 1 min
 tests/resiliencia.sh caidas            # borra un pod de Core, el de Documentos y el de web bajo carga
 tests/resiliencia.sh actualizaciones   # rollout restart de Core y de Documentos bajo carga
 tests/exportaciones.sh                 # 5 y 10 exportaciones pesadas a la vez, Documentos con 1 y 2 réplicas
