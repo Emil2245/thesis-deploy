@@ -1,4 +1,5 @@
-# Base común a k3d y OpenShift: sin namespace, sin usuario fijo y sin storageClass.
+# Base común a k3d y OpenShift: sin namespace, sin usuario fijo, sin storageClass y sin etiqueta
+# de imagen (cada overlay fija la suya).
 # Cada overlay añade lo propio de su plataforma (namespace, UID, salida DNS y origen del ingress).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -9,6 +10,10 @@ resources:
   - prometheus.yaml
   - metricas-services.yaml
   - networkpolicies.yaml
+  - core.yaml
+  - documentos.yaml
+  - web.yaml
+  - ingress.yaml
 labels:
   - pairs:
       app.kubernetes.io/part-of: propuestas

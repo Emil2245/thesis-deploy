@@ -1,0 +1,7 @@
+# Lo genera scripts/imagenes.sh: commit corto de cada repositorio.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+images:
+  - {name: propuestas/core, newTag: "e55115a"}
+  - {name: propuestas/documentos, newTag: "e55115a"}
+  - {name: propuestas/web, newTag: "bf09b1b"}

@@ -7,11 +7,21 @@ resources:
   - namespace.yaml
   - mailpit.yaml
   - networkpolicies.yaml
+components:
+  # Etiquetas de las imágenes propias; las escribe scripts/imagenes.sh.
+  - imagenes
 labels:
   - pairs:
       app.kubernetes.io/part-of: propuestas
     includeTemplates: true
 patches:
+  - path: core.yaml
+  - path: ingress.yaml
+  - target: {kind: Ingress, name: propuestas}
+    patch: |-
+      - op: add
+        path: /spec/rules/0/host
+        value: propuestas.localhost
   # OpenShift asigna a cada namespace un UID arbitrario con grupo 0. Aquí se imita en todos los pods.
   - target:
       kind: (Deployment|StatefulSet|Job)
