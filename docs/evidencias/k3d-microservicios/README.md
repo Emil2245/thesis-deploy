@@ -150,3 +150,20 @@ No se guardan claves ni tokens: la clave de la cuenta sembrada solo vive en el e
 - El efecto del PDB ante desalojos (`kubectl drain`): se borraron pods, que el PDB no limita.
 - `kubectl top` y Prometheus muestrean cada 10–15 s; un pico de memoria más corto puede no aparecer.
   La ausencia de reinicios sí está comprobada.
+
+## Seguridad de las imágenes (E7, 2026-12-18)
+
+`tests/security-scans.sh` en `seguridad/`: Trivy HIGH y CRITICAL de las imágenes en uso, Pod Security
+«restricted» en seco (sin avisos) y usuario de cada pod (`1000730000`, `runAsNonRoot`). En
+`seguridad/antes-bases-e6/`, el mismo escaneo con las bases anteriores (etiquetas móviles sin digest).
+
+| Imagen | Antes (core y documentos `d31c00e`, web `eda46c1`) | Después (core y documentos `3ef5ae8`, web `54c831a`) |
+|---|---|---|
+| core | 18 HIGH, 0 CRITICAL | 7 HIGH, 0 CRITICAL, todos sin versión corregida |
+| documentos | 18 HIGH, 0 CRITICAL | 7 HIGH, 0 CRITICAL, todos sin versión corregida |
+| web | 34 HIGH, 5 CRITICAL | 0 |
+
+Quedan en core y documentos, sin corrección publicada en UBI 9: `cups-libs` (CVE-2026-34990) y
+`java-25-openjdk-headless`/`crypto-adapter` (CVE-2026-91403), que el JDK exige; `krb5-libs`
+(CVE-2026-137717, CVE-2026-144715); `expat` (CVE-2026-76641); y `python3-pip-wheel` (CVE-2026-136440), que
+exige `python3-libs`. Python no se puede quitar: lo piden `crypto-policies-scripts`, NSS y el JDK.
