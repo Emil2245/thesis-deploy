@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Revisa sin clúster lo que despliega k3d: render de Kustomize, esquemas de Kubernetes 1.37.1
-# en modo estricto, Trivy (HIGH y CRITICAL) y la sintaxis de los scripts.
-# Lo antiguo (k8s/propuestas, k8s/platform, OpenTofu) se revisa con scripts/validate-antiguo.sh
-# hasta que se retire.
+# en modo estricto, Trivy (HIGH y CRITICAL), la sintaxis de los scripts y, si hay Docker, el
+# compose.yaml de reserva.
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
@@ -24,11 +23,19 @@ for k in k8s/base k8s/overlays/local; do
 done
 
 echo "== scripts"
-mapfile -t SCRIPTS < <(find scripts tests -name '*.sh' | sort)
+mapfile -t SCRIPTS < <(find scripts tests compose -name '*.sh' | sort)
 for s in "${SCRIPTS[@]}"; do bash -n "$s"; done
 echo "bash -n: ${#SCRIPTS[@]} scripts sin errores de sintaxis"
 if command -v shellcheck >/dev/null; then
   shellcheck "${SCRIPTS[@]}"
 else
   echo "shellcheck no está instalado: se omite."
+fi
+
+if command -v docker >/dev/null && docker compose version >/dev/null 2>&1; then
+  echo "== compose.yaml"
+  docker compose -f compose.yaml config -q
+  echo "compose.yaml válido"
+else
+  echo "Docker Compose no está disponible: se omite compose.yaml."
 fi

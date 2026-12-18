@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# "Cómo se hace un release": avanza los submódulos a main y commitea el bump.
+# Avanza los submódulos a la rama de .gitmodules (main por defecto), pone sus commits como
+# etiquetas por defecto de compose.yaml y hace el commit.
 # Uso: scripts/bump-submodules.sh [-y|--yes]   (-y = no interactivo)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,11 +10,12 @@ git submodule update --remote apps/backend apps/frontend
 git submodule summary
 if git diff --quiet -- apps/backend apps/frontend; then echo "Nada que actualizar."; exit 0; fi
 if [[ $yes -eq 0 ]]; then
-  read -r -p "¿Commitear este bump? [y/N] " a
+  read -r -p "¿Commitear este cambio? [y/N] " a
   [[ "$a" =~ ^[yY]$ ]] || { echo "Cancelado (submódulos quedan modificados; git submodule update para revertir)."; exit 1; }
 fi
-api=$(git -C apps/backend rev-parse --short=7 HEAD)
+back=$(git -C apps/backend rev-parse --short=7 HEAD)
 web=$(git -C apps/frontend rev-parse --short=7 HEAD)
-git add apps/backend apps/frontend
-git commit -m "chore(release): bump apps (api $api, web $web)"
-echo "Listo. Haz push a main para disparar release.yml."
+sed -i -E "s/\\\$\\{ETIQUETA_BACKEND:-[0-9a-f]+\\}/\${ETIQUETA_BACKEND:-$back}/; s/\\\$\\{ETIQUETA_WEB:-[0-9a-f]+\\}/\${ETIQUETA_WEB:-$web}/" compose.yaml
+git add apps/backend apps/frontend compose.yaml
+git commit -m "chore(release): submódulos (core y documentos $back, web $web)"
+echo "Listo. Al publicarlo en main, release.yml construye las tres imágenes."
