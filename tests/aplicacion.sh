@@ -18,16 +18,30 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 echo "== Pods [$SECONDS s]"
+# El HPA puede estar añadiendo o quitando réplicas de Core (p. ej., tras la carga del e2e): se espera a
+# que cada Deployment esté estable en vez de leer la preparación en un instante.
+for d in core documentos web; do
+  "${K[@]}" rollout status deploy "$d" --timeout=180s >/dev/null 2>&1
+done
+pods_vivos() { # pods de larga vida que no se están borrando
+  "${K[@]}" get pods -l '!prueba,!job-name' -o json | jq '[.items[] | select(.metadata.deletionTimestamp == null)]'
+}
+for _ in $(seq 90); do
+  [ "$(pods_vivos | jq '[.[] | select(any(.status.conditions[]?; .type == "Ready" and .status == "True") | not)] | length')" = 0 ] && break
+  sleep 2
+done
 for d in "core 2" "documentos 1" "web 1"; do
   read -r n r <<<"$d"
-  ok "$n con $r réplica(s) lista(s)" "$("${K[@]}" get deploy "$n" -o jsonpath='{.status.readyReplicas}')" "$r"
+  read -r listas deseadas < <("${K[@]}" get deploy "$n" -o json | jq -r '"\(.status.readyReplicas // 0) \(.spec.replicas)"')
+  # Core lo escala el HPA: al menos su mínimo (2), y todas las deseadas listas.
+  ok "$n con $r réplica(s) lista(s) como mínimo" "$([ "$listas" -ge "$r" ] && [ "$listas" -eq "$deseadas" ] && echo sí || echo "$listas de $deseadas")" sí
 done
 # Todos los pods de larga vida: listos, sin reinicios y con el usuario que fija el overlay.
 while read -r pod listo reinicios; do
   ok "$pod listo" "$listo" True
   ok "$pod sin reinicios" "$reinicios" 0
   ok "$pod con UID $UID_ESPERADO" "$("${K[@]}" exec "$pod" -- id -u 2>/dev/null </dev/null)" "$UID_ESPERADO"
-done < <("${K[@]}" get pods -l '!prueba,!job-name' -o json | jq -r '.items[] |
+done < <(pods_vivos | jq -r '.[] |
   "\(.metadata.name) \(.status.conditions[]? | select(.type == "Ready").status) \([.status.containerStatuses[]?, .status.initContainerStatuses[]? | .restartCount] | add)"')
 # Todos los contenedores (también init y Jobs) sin privilegios: lo que exigirá OpenShift.
 while read -r contenedor estado; do
