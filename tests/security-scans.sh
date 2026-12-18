@@ -12,7 +12,7 @@ mkdir -p "$out"
 for d in core documentos web; do
   img="$("${K[@]}" get deploy "$d" -o jsonpath='{.spec.template.spec.containers[0].image}')"
   trivy image --quiet --severity HIGH,CRITICAL "$img" >"$out/trivy-imagen-$d.txt" 2>&1
-  echo "$d ($img): $(grep -cE 'HIGH|CRITICAL' "$out/trivy-imagen-$d.txt") líneas con HIGH o CRITICAL"
+  echo "$d ($img): $(grep -h '^Total:' "$out/trivy-imagen-$d.txt" | paste -sd' ')"
 done
 kubectl --context k3d-propuestas label --dry-run=server --overwrite ns propuestas \
   pod-security.kubernetes.io/enforce=restricted >"$out/pss.txt" 2>&1
