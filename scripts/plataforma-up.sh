@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Levanta la plataforma local: clúster, claves, PostgreSQL, RustFS, Prometheus y Mailpit.
-# Se puede repetir. PUERTO cambia el puerto del equipo (por defecto 8080).
+# Se puede repetir. PUERTO cambia el puerto del equipo (por defecto 8090).
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
 cd "$(dirname "$0")/.."

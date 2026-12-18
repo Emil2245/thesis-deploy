@@ -31,7 +31,7 @@ Manifiestos nuevos en `k8s/base` y `k8s/overlays/local`: PostgreSQL, RustFS, Pro
 k3d. Core, Documentos y web aún no se despliegan aquí. Requiere Docker, k3d, kubectl, jq y openssl.
 
 ```bash
-scripts/plataforma-up.sh        # clúster, claves y servicios; se puede repetir. PUERTO=8081 si el 8080 está ocupado
+scripts/plataforma-up.sh        # clúster, claves y servicios; se puede repetir. PUERTO=18080 si el 8090 está ocupado
 tests/plataforma.sh             # comprueba permisos, red, datos y métricas; reinicia PostgreSQL y RustFS
 scripts/cluster-down.sh         # borra el clúster y TODOS sus datos
 ```

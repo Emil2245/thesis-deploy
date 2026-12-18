@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Crea el clúster k3d «propuestas», o lo arranca si ya existe. Añade su contexto a
 # ~/.kube/config sin cambiar el contexto activo.
-#   PUERTO=8081 scripts/cluster-up.sh    otro puerto del equipo (por defecto 8080)
+#   PUERTO=18080 scripts/cluster-up.sh   otro puerto del equipo (por defecto 8090;
+#                                        el 8080 lo usan otros proyectos)
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
-PUERTO="${PUERTO:-8080}"
+PUERTO="${PUERTO:-8090}"
 CLUSTER=propuestas
 IMAGEN=rancher/k3s:v1.37.1-k3s1@sha256:ca7f37d993d82ef0dcdcfecb2e0e2618ea541dbaffc620c8cedebe01a82acd0d
 
@@ -18,11 +19,18 @@ antes="$(activo)"
 
 if k3d cluster list -o json | jq -e --arg c "$CLUSTER" 'any(.[]; .name == $c)' >/dev/null; then
   echo "El clúster $CLUSTER ya existe."
+  # El puerto se fija al crear el clúster; si no coincide, hay que recrearlo.
+  actual="$(docker inspect "k3d-$CLUSTER-serverlb" \
+    --format '{{range $p, $b := .HostConfig.PortBindings}}{{if eq $p "80/tcp"}}{{(index $b 0).HostPort}}{{end}}{{end}}')"
+  if [ "$actual" != "$PUERTO" ]; then
+    echo "El clúster usa el puerto ${actual:-desconocido}, no el $PUERTO. Recréelo: scripts/cluster-down.sh y luego este script." >&2
+    exit 1
+  fi
   k3d cluster start "$CLUSTER" --wait --timeout 180s
   k3d kubeconfig merge "$CLUSTER" --kubeconfig-merge-default --kubeconfig-switch-context=false >/dev/null
 else
   if (exec 3<>"/dev/tcp/127.0.0.1/$PUERTO") 2>/dev/null; then
-    echo "El puerto $PUERTO ya está ocupado. Libérelo o use otro: PUERTO=8081 $0" >&2
+    echo "El puerto $PUERTO ya está ocupado. Libérelo o use otro: PUERTO=18080 $0" >&2
     exit 1
   fi
   k3d cluster create "$CLUSTER" --image "$IMAGEN" --servers 1 --agents 2 \
