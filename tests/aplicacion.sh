@@ -40,13 +40,31 @@ for d in "core 2" "documentos 1" "web 1"; do
   # Core lo escala el HPA: al menos su mínimo (2), y todas las deseadas listas.
   ok "$n con $r réplica(s) lista(s) como mínimo" "$([ "$listas" -ge "$r" ] && [ "$listas" -eq "$deseadas" ] && echo sí || echo "$listas de $deseadas")" sí
 done
+# Hora de arranque del kubelet de cada nodo ({nodo: epoch}). Un reinicio que solo explica el
+# arranque del nodo (p. ej., la laptop se apagó) no es un fallo de la aplicación: tests/lib/reinicios.jq.
+arranques_nodos() {
+  for n in $(kubectl --context k3d-propuestas get nodes -o jsonpath='{.items[*].metadata.name}'); do
+    s="$(kubectl --context k3d-propuestas get --raw "/api/v1/nodes/$n/proxy/metrics" 2>/dev/null |
+      awk '/^process_start_time_seconds / {printf "%d", $2}')"
+    jq -n --arg n "$n" --arg s "$s" '{($n): (if $s == "" then null else ($s | tonumber) end)}'
+  done | jq -s 'add // {}'
+}
+reinicios() { # pod sin_explicar explicados
+  pods_vivos | jq -r --argjson arranques "$(arranques_nodos)" -f tests/lib/reinicios.jq
+}
+total_reinicios() { # pod total: para ver si alguno reinicia mientras corre la prueba
+  pods_vivos | jq -r '.[] | "\(.metadata.name) \([.status.containerStatuses[]?, .status.initContainerStatuses[]? | .restartCount] | add // 0)"'
+}
+total_reinicios | sort >"$TMP/reinicios-inicio"
 # Todos los pods de larga vida: listos, sin reinicios y con el usuario que fija el overlay.
-while read -r pod listo reinicios; do
+while read -r pod listo; do
   ok "$pod listo" "$listo" True
-  ok "$pod sin reinicios" "$reinicios" 0
   ok "$pod con UID $UID_ESPERADO" "$("${K[@]}" exec "$pod" -- id -u 2>/dev/null </dev/null)" "$UID_ESPERADO"
-done < <(pods_vivos | jq -r '.[] |
-  "\(.metadata.name) \(.status.conditions[]? | select(.type == "Ready").status) \([.status.containerStatuses[]?, .status.initContainerStatuses[]? | .restartCount] | add)"')
+done < <(pods_vivos | jq -r '.[] | "\(.metadata.name) \(.status.conditions[]? | select(.type == "Ready").status)"')
+while read -r pod sin_explicar explicados; do
+  ok "$pod sin reinicios" "$sin_explicar" 0
+  [ "$explicados" -gt 0 ] && echo "      $pod: $explicados reinicio(s) por el arranque del nodo; no cuentan"
+done < <(reinicios)
 # Todos los contenedores (también init y Jobs) sin privilegios: lo que exigirá OpenShift.
 while read -r contenedor estado; do
   ok "$contenedor sin privilegios" "$estado" "noroot sin-escalada raíz-solo-lectura sin-capacidades sin-token"
@@ -152,6 +170,10 @@ done
 ok "al menos 2 réplicas de Core y 1 de Documentos listas" \
   "$([ "$(grep -o 'core ' <<<"$esperados" | wc -l)" -ge 2 ] && [ "$(grep -o 'documentos ' <<<"$esperados" | wc -l)" -ge 1 ] && echo sí)" sí
 ok "cada réplica lista de Core y Documentos en UP" "$vistos" "$esperados"
+
+# Cualquier reinicio durante la prueba es un fallo, sea cual sea su causa.
+ok "ningún pod reinició durante la prueba" \
+  "$(join "$TMP/reinicios-inicio" <(total_reinicios | sort) 2>/dev/null | awk '$3 > $2 {print $1}' | paste -sd,)" ""
 
 echo
 echo "Fallos: $FALLOS ($SECONDS s)"
