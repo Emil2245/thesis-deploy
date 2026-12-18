@@ -2,13 +2,13 @@
 # Construye las tres imágenes propias, etiquetadas con el commit corto de su repositorio, las
 # importa en el clúster k3d y comprueba que están en cada nodo. Deja las etiquetas en
 # k8s/overlays/local/imagenes/kustomization.yaml. Si la imagen ya existe, no la reconstruye.
-#   BACKEND_DIR=...  FRONTEND_DIR=...   otras copias de trabajo (por defecto, los worktrees k3d)
+# Construye con --pull: las bases van fijadas por digest en cada Dockerfile y se piden al registro.
+#   BACKEND_DIR=...  FRONTEND_DIR=...   otras copias de trabajo (por defecto, los submódulos apps/*)
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
 cd "$(dirname "$0")/.."
-RAIZ="$(cd ../.. && pwd)"
-BACKEND_DIR="${BACKEND_DIR:-$RAIZ/thesis-back-quarkus-worktrees/k3d}"
-FRONTEND_DIR="${FRONTEND_DIR:-$RAIZ/thesis-front-react-worktrees/k3d}"
+BACKEND_DIR="${BACKEND_DIR:-$PWD/apps/backend}"
+FRONTEND_DIR="${FRONTEND_DIR:-$PWD/apps/frontend}"
 CLUSTER=propuestas
 # Construir el backend compite con el trabajo del autor: baja prioridad y de una en una.
 TURNO="${TURNO:-/tmp/propuestas-imagenes.lock}"
@@ -18,7 +18,8 @@ for c in docker k3d git jq; do
 done
 
 commit() { # repositorio; la etiqueta solo es honesta si no hay cambios sin confirmar
-  [ -d "$1/.git" ] || [ -f "$1/.git" ] || { echo "No es un repositorio: $1" >&2; exit 1; }
+  [ -d "$1/.git" ] || [ -f "$1/.git" ] ||
+    { echo "No es un repositorio: $1 (¿submódulos sin inicializar? git submodule update --init)" >&2; exit 1; }
   if [ -n "$(git -C "$1" status --porcelain --untracked-files=no)" ]; then
     echo "$1 tiene cambios sin confirmar; la etiqueta no reflejaría lo construido." >&2
     exit 1
@@ -34,7 +35,7 @@ construir() { # imagen:etiqueta, contexto, Dockerfile
     return
   fi
   echo "Construyendo $1..."
-  local orden=(docker build -t "$1" -f "$3" "$2")
+  local orden=(docker build --pull -t "$1" -f "$3" "$2")
   if command -v flock >/dev/null; then
     mkdir -p "$(dirname "$TURNO")"
     orden=(nice -n 19 flock "$TURNO" "${orden[@]}")

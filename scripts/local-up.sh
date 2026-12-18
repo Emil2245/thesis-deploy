@@ -2,7 +2,8 @@
 # Levanta todo en la laptop con un comando: clúster, imágenes propias, claves, plataforma y
 # aplicación (Core, Documentos y web). Se puede repetir.
 #   PUERTO=18080 scripts/local-up.sh   otro puerto del equipo (por defecto 8090)
-#   BACKEND_DIR / FRONTEND_DIR         otras copias de trabajo para las imágenes
+#   BACKEND_DIR / FRONTEND_DIR         otras copias de trabajo para las imágenes (por defecto, apps/*)
+# Si no se indican y los submódulos apps/backend o apps/frontend están vacíos, los inicializa.
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
 cd "$(dirname "$0")/.."
@@ -16,6 +17,14 @@ for c in docker k3d kubectl jq openssl git curl; do
 done
 [ "${#faltan[@]}" -eq 0 ] || { echo "Faltan: ${faltan[*]}." >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker no responde." >&2; exit 1; }
+
+# Un clon sin --recurse-submodules deja apps/* vacíos: se traen los commits fijados.
+if { [ -z "${BACKEND_DIR:-}" ] && [ ! -e apps/backend/.git ]; } ||
+   { [ -z "${FRONTEND_DIR:-}" ] && [ ! -e apps/frontend/.git ]; }; then
+  echo "Inicializando los submódulos apps/backend y apps/frontend..."
+  git submodule update --init ||
+    { echo "No se pudieron traer los submódulos. Repita: git submodule update --init" >&2; exit 1; }
+fi
 
 # En reposo usa unos 2,5 GB; construir el backend pide bastante más.
 libre="$(awk '/^MemAvailable:/ {print int($2 / 1024 / 1024)}' /proc/meminfo)"
