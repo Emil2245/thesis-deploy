@@ -15,6 +15,9 @@ export const PRESUPUESTO_GRANDE = __ENV.PRESUPUESTO_GRANDE || '0192f6c4-7c8a-7ab
 const EMAIL = __ENV.EMAIL_CARGA || 'john@uce.edu.ec';
 const PROB_EXPORTAR = Number(__ENV.PROB_EXPORTAR || 0.1);
 const NUM_APUS = Number(__ENV.NUM_APUS || 6);
+// Lecturas extra del presupuesto grande por iteración: dan más CPU de Core por usuario
+// (tests/run-hpa.sh usa 2 para que el HPA escale también con la JVM caliente).
+const LECTURAS_GRANDES = Number(__ENV.LECTURAS_GRANDES || 0);
 
 export const fallos = new Counter('fallos');
 const JSON_H = { 'Content-Type': 'application/json' };
@@ -148,6 +151,9 @@ export function iteracion(d) {
   if (esperar(lista, 200, 'apus')) {
     const items = lista.json('items') || [];
     if (items.length) esperar(api('GET', `/apus/${items[Math.floor(Math.random() * items.length)].id}`, null, token, 'apu'), 200, 'apu');
+  }
+  for (let i = 0; d.grande && i < LECTURAS_GRANDES; i += 1) {
+    esperar(api('GET', `/presupuestos/${PRESUPUESTO_GRANDE}`, null, token, 'presupuesto grande'), 200, 'presupuesto grande');
   }
   if (Math.random() < PROB_EXPORTAR) {
     const [doc, cuerpo] = FORMATOS[Math.floor(Math.random() * FORMATOS.length)];
