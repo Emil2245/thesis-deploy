@@ -25,6 +25,7 @@ Linux x86-64 con unos 6 GB de memoria libre para construir las imágenes. En rep
 | k6 | 2.4.0 | opcional: pruebas de carga |
 | kubeconform | 0.8.0 | opcional: `scripts/validate.sh` |
 | Trivy | 0.77.0 | opcional: `scripts/validate.sh` y `tests/security-scans.sh` |
+| shellcheck | — | opcional: `scripts/validate.sh` lo omite si no está |
 
 Los scripts buscan también las herramientas en `~/.local/bin`. Hace falta internet la primera vez: se
 descargan las imágenes base y las de terceros.
@@ -32,12 +33,14 @@ descargan las imágenes base y las de terceros.
 ## Levantar todo
 
 ```bash
-git clone --recurse-submodules https://github.com/Emil2245/thesis-deploy.git
+git clone --recurse-submodules -b feat/k3d-microservicios https://github.com/Emil2245/thesis-deploy.git
 cd thesis-deploy
 scripts/local-up.sh
 ```
 
-Mientras la rama no se una a `main`, clone con `-b feat/k3d-microservicios`.
+La rama `feat/k3d-microservicios` es la vigente hasta que se una a `main`; después basta con quitar `-b …`.
+k3d sugiere `kubectl config use-context k3d-propuestas`: no hace falta. Los scripts no cambian el contexto activo y
+todos los comandos de esta guía usan `--context k3d-propuestas`.
 
 `local-up.sh` crea el clúster, construye las tres imágenes, genera las claves, aplica los manifiestos y espera a
 que la aplicación responda. Se puede repetir sin perder datos. La primera vez tarda unos 10 minutos, casi todo en
@@ -93,7 +96,7 @@ tests/aplicacion.sh              # pods, migraciones, ingress, inicio de sesión
 tests/plataforma.sh              # permisos, red, datos y métricas; reinicia PostgreSQL y RustFS
 tests/e2e-export.sh              # 8 exportaciones con ticket de un solo uso
 tests/fallos-parciales.sh        # Documentos o RustFS caídos: Core sigue y responde 503
-tests/security-scans.sh          # Trivy de las imágenes en uso y Pod Security «restricted»
+tests/security-scans.sh          # Trivy (falla con CRITICAL) y Pod Security «restricted»
 COMPOSE=compose.yaml APP=http://localhost:18080 tests/e2e-export.sh   # lo mismo contra Compose
 ```
 

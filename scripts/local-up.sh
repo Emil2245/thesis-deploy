@@ -60,6 +60,6 @@ cat <<FIN
 Aplicación lista en $APP
   Cuentas sembradas: admin@uce.edu.ec, john@uce.edu.ec y ana@gmail.com. Clave de admin:
     ${K[*]} get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo
-  Prometheus: ${K[*]} port-forward svc/prometheus 9090   y abrir http://localhost:9090
-  Mailpit:    ${K[*]} port-forward svc/mailpit 8025      y abrir http://localhost:8025
+  Prometheus: ${K[*]} port-forward svc/prometheus 29090:9090  y abrir http://localhost:29090/targets
+  Mailpit:    ${K[*]} port-forward svc/mailpit 28025:8025     y abrir http://localhost:28025
 FIN
