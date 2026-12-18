@@ -23,11 +23,18 @@ limpiar() {
 trap limpiar EXIT
 
 echo "== Pods sanos y con usuario arbitrario [$SECONDS s]"
+# El HPA puede estar creando o quitando réplicas de Core: se espera, con plazo, a que todo Deployment
+# esté estable y cada pod que no se está borrando esté listo, en vez de leerlo en un instante.
+for d in $("${K[@]}" get deploy -o name); do "${K[@]}" rollout status "$d" --timeout=180s >/dev/null 2>&1; done
+pods_vivos() { "${K[@]}" get pods -l '!prueba,!job-name' -o json | jq '[.items[] | select(.metadata.deletionTimestamp == null)]'; }
+for _ in $(seq 90); do
+  [ "$(pods_vivos | jq '[.[] | select(any(.status.conditions[]?; .type == "Ready" and .status == "True") | not)] | length')" = 0 ] && break
+  sleep 2
+done
 while read -r pod listo; do
   ok "$pod listo" "$listo" True
   ok "$pod con UID $UID_ESPERADO" "$("${K[@]}" exec "$pod" -- id -u 2>/dev/null </dev/null)" "$UID_ESPERADO"
-done < <("${K[@]}" get pods -l '!prueba,!job-name' -o json |
-  jq -r '.items[] | "\(.metadata.name) \(.status.conditions[]? | select(.type == "Ready").status)"')
+done < <(pods_vivos | jq -r '.[] | "\(.metadata.name) \(.status.conditions[]? | select(.type == "Ready").status)"')
 ok "Job rustfs-init completo" "$("${K[@]}" get job rustfs-init -o jsonpath='{.status.succeeded}')" 1
 
 # Pods con las etiquetas de los servicios. Responden HTTP en sus puertos y nunca están listos,
