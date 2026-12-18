@@ -7,7 +7,10 @@
 # cuentas (e2e-*@example.test) quedan. No imprime claves, tokens ni tickets.
 #   APP=http://otro:puerto CONTEXTO=otro NAMESPACE=otro tests/e2e-export.sh
 #   SALIDA=/ruta tests/e2e-export.sh   conserva los archivos descargados
-# Requiere curl, jq, kubectl (Mailpit y la base, por port-forward y exec), python3, pdftotext y pdfinfo.
+#   COMPOSE=compose.yaml APP=http://localhost:18080 tests/e2e-export.sh   contra la reserva de Compose
+#     (Mailpit en MAILPIT, por defecto http://127.0.0.1:18025, y la base con docker compose exec)
+# Requiere curl, jq, kubectl (Mailpit y la base, por port-forward y exec) o docker con COMPOSE, python3,
+# pdftotext y pdfinfo.
 set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 APP="${APP:-http://propuestas.localhost:${PUERTO:-8090}}"
@@ -34,13 +37,21 @@ api() {
     ${5:+-H "$5"} -X "$2" "$B$3" ${4:+--data "$4"})"
   RB="$(cat "$TMP/rb")"
 }
-sql() { "${K[@]}" exec postgres-0 -- psql -U propuestas -d propuestas -Atqc "$1" 2>/dev/null </dev/null; }
+if [ -n "${COMPOSE:-}" ]; then
+  sql() { docker compose -f "$COMPOSE" exec -T postgres psql -U propuestas -d propuestas -Atqc "$1" 2>/dev/null </dev/null; }
+else
+  sql() { "${K[@]}" exec postgres-0 -- psql -U propuestas -d propuestas -Atqc "$1" 2>/dev/null </dev/null; }
+fi
 
 echo "== Cuentas nuevas, verificadas con el correo de Mailpit [$SECONDS s]"
-PUERTO_MAILPIT=$((20000 + RANDOM % 20000))
-"${K[@]}" port-forward svc/mailpit "$PUERTO_MAILPIT:8025" >/dev/null 2>&1 &
-PF=$!
-MP="http://127.0.0.1:$PUERTO_MAILPIT/api/v1"
+if [ -n "${COMPOSE:-}" ]; then
+  MP="${MAILPIT:-http://127.0.0.1:18025}/api/v1"
+else
+  PUERTO_MAILPIT=$((20000 + RANDOM % 20000))
+  "${K[@]}" port-forward svc/mailpit "$PUERTO_MAILPIT:8025" >/dev/null 2>&1 &
+  PF=$!
+  MP="http://127.0.0.1:$PUERTO_MAILPIT/api/v1"
+fi
 MARCA="$(date +%s)-$RANDOM"
 cuenta() { # nombre -> deja el token en $TMP/auth-<nombre>
   local email="e2e-$1-$MARCA@example.test" id="" token
