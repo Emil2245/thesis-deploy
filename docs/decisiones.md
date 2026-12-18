@@ -1,24 +1,27 @@
 # Decisiones
 
-Versión breve tras el recorte del 2026-12-18; se reescribe en E7. El detalle y los motivos están en
-`thesis-docs/plan/architecture/10-recorte-y-microservicios-k3d-openshift.md` y
-`11-plan-por-etapas-k3d.md`.
+Decisiones vigentes del despliegue. Los motivos completos están en `thesis-docs/plan/architecture/`, documentos
+10 y 11.
 
-| Tema | Decisión | Dónde |
-|---|---|---|
-| Contenedores | Imágenes OCI de Core, Documentos y web; publicadas en GHCR por `release.yml` | `apps/*`, `.github/workflows/release.yml` |
-| Orquestación | Kubernetes: **k3d** (k3s 1.37.1) en la laptop; OpenShift Developer Sandbox como nube | `scripts/cluster-up.sh`, `k8s/` |
-| Manifiestos | **Kustomize**: `k8s/base` y overlays (`local`; `openshift` pendiente) | `k8s/` |
-| Escalado | Core: HPA por CPU (2–6 en la base, 2–4 en la laptop) y PDB; Documentos y web, 1 réplica | `k8s/base/core.yaml` |
-| Base de datos | PostgreSQL 18 de sclorg (digest fijo), StatefulSet de una réplica | `k8s/base/postgres.yaml` |
-| Archivos exportados | **RustFS** 1.0.7, bucket privado; Documentos escribe y lee, Core solo lee; vencimiento de 1 día en `exports/` | `k8s/base/rustfs*.yaml` |
-| Monitoreo | Un Prometheus sin operador; Core por Service *headless* (cada réplica) y Documentos | `k8s/base/prometheus*` |
-| Seguridad | Sin root (UID arbitrario en el overlay local), raíz de solo lectura, sin capacidades, seccomp, NetworkPolicy, Trivy | `k8s/base`, `scripts/validate.sh` |
-| Secretos | Generados por `scripts/secretos.sh`; viven solo en el clúster | `scripts/secretos.sh` |
-| Integración continua | `validate.yml` y `release.yml`; despliegue manual reproducible (sin GitOps) | `.github/workflows/` |
-| Reserva | Docker Compose con la misma aplicación; claves generadas en un contenedor | `compose.yaml`, `compose/` |
+| Tema | Decisión |
+|---|---|
+| Clúster local | **k3d** 5.9.0 con k3s 1.37.1: un servidor y dos agentes. Trae ingress (Traefik) y métricas para el HPA. Aplicación en `http://propuestas.localhost:8090` |
+| Servicios | **Core** (API, cálculo y datos) y **Documentos** (genera los archivos), más la web. Core escala por CPU con HPA y PDB: de 2 a 6 réplicas en la base, de 2 a 4 en la laptop. Documentos y web, 1 réplica |
+| Manifiestos | Kustomize: `k8s/base` sin usuario fijo ni namespace, y el overlay `k8s/overlays/local`. El overlay de OpenShift queda pendiente |
+| Archivos | **RustFS** 1.0.7, bucket privado. Documentos escribe y lee; Core solo lee. Vencimiento de 1 día en `exports/` |
+| Descarga | Core entrega un **ticket** de un solo uso, válido 5 minutos. El navegador lo canjea y Core transmite el archivo desde RustFS. RustFS no se publica |
+| Base de datos | PostgreSQL 18 de sclorg, StatefulSet de una réplica con volumen |
+| Monitoreo | **Solo Prometheus**, sin operador. Ve cada réplica de Core por un Service *headless* y a Documentos |
+| Red | **NetworkPolicy**: todo denegado salvo los caminos necesarios. Documentos, RustFS, `/q` y las métricas no salen por el ingress |
+| Usuario | La base no fija usuario. El overlay asigna un **UID arbitrario** (`1000730000`, grupo 0) a todos los pods, como OpenShift. Raíz de solo lectura, sin capacidades y seccomp |
+| Imágenes | Propias: construidas en la laptop con la etiqueta del commit e importadas en cada nodo con comprobación (H14). Bases y terceras fijadas por digest |
+| Memoria | Core y Documentos con 768 MiB de límite y heap al 50 %. Documentos genera 2 archivos a la vez por réplica |
+| Secretos | Los genera `scripts/secretos.sh` y viven solo en el clúster |
+| Correo local | Mailpit, solo en el overlay local |
+| Reserva | **Docker Compose** con la misma aplicación en `127.0.0.1:18080`. Claves generadas en un contenedor; red propia |
+| Integración continua | `validate.yml` y `release.yml` (tres imágenes a GHCR). Despliegue manual |
 
-**Retirado el 2026-12-18 (E6):** los entornos Hetzner, AWS emulado con Floci, VPS y laboratorio Hyper-V, con su
-OpenTofu, Argo CD, la plataforma de observabilidad y operadores (Grafana, Loki, Tempo, Alloy, cert-manager,
-CloudNativePG, Sealed Secrets) y los manifiestos `k8s/propuestas`. Siguen en la historia de git (etiqueta
-`pre-recorte-2026-12-17`) y sus mediciones en `docs/evidencias/`, que la tesis cita.
+**Retirado:** los entornos Hetzner, AWS emulado con Floci, VPS y laboratorio Hyper-V; OpenTofu, Argo CD,
+Grafana, Loki, Tempo, Alloy, OpenTelemetry, cert-manager, CloudNativePG, Sealed Secrets y los manifiestos
+`k8s/propuestas`. Siguen en la historia de git (etiqueta `pre-recorte-2026-12-17`). Sus mediciones quedan en
+`docs/evidencias/`, que la tesis cita.

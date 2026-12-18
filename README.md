@@ -1,99 +1,122 @@
 # thesis-deploy
 
-Despliegue de la plataforma de propuestas técnico-económicas como microservicios (Core, Documentos
-y web) sobre Kubernetes. Fija las versiones de la aplicación con **submódulos git** y describe el
-despliegue con **Kustomize**. Entorno local: **k3d**; reserva sin Kubernetes: **Docker Compose**.
+Despliegue local de la plataforma de propuestas técnico-económicas. Son tres microservicios:
 
-```
-apps/backend, apps/frontend   submódulos (thesis-back-quarkus, thesis-front-react)
-k8s/base/                     Core, Documentos, web, PostgreSQL, RustFS (y su preparación), Prometheus, ingress y NetworkPolicy
-k8s/overlays/local/           k3d: imágenes locales, Mailpit, UID arbitrario, Core de 2 a 4 réplicas
-compose.yaml, compose/        reserva con Docker Compose (claves generadas en un contenedor y proxy de entrada)
-scripts/                      cluster-up, cluster-down, secretos, plataforma-up, imagenes, local-up, validate, bump-submodules
-tests/                        aplicacion, plataforma, e2e-export, fallos-parciales, bruno, security-scans, run-hpa, resiliencia, exportaciones; lib/ y load/ (k6)
-.github/workflows/            validate.yml (PR y main), release.yml (imágenes a GHCR desde main o etiquetas)
-docs/                         decisiones.md, runbook.md, evidencias/ (corridas verificadas; índice en evidencias/README.md)
-```
+- **Core**: API REST, cálculo y datos.
+- **Documentos**: genera los archivos XLSX, PDF, DOCX y MSPDI.
+- **web**: la interfaz.
 
-## Microservicios en k3d
+Corren en Kubernetes con **k3d**, junto a PostgreSQL, RustFS (almacén S3 privado), Prometheus y Mailpit. Hay
+también una reserva con **Docker Compose**, sin Kubernetes.
 
-Core (2 a 6 réplicas en la base; 2 a 4 en la laptop), Documentos y web, con PostgreSQL, RustFS,
-Prometheus y Mailpit, en un clúster k3d. Aplicación en http://propuestas.localhost:8090 (`/api` va a
-Core y `/` a la web; Documentos, RustFS, `/q` y las métricas no se publican). Requiere Docker, k3d,
-kubectl, jq, openssl, git y curl, y unos 3 GB de memoria libre.
+El código de la aplicación entra como submódulos: `apps/backend` (thesis-back-quarkus) y `apps/frontend`
+(thesis-front-react). Cada submódulo fija un commit.
 
-```bash
-scripts/local-up.sh             # todo con un comando: clúster, imágenes, claves, plataforma y aplicación; se puede repetir
-tests/aplicacion.sh             # pods, migraciones, rutas del ingress, inicio de sesión, red y Prometheus
-tests/plataforma.sh             # permisos, red, datos y métricas de la plataforma; reinicia PostgreSQL y RustFS
-tests/e2e-export.sh             # exportación de punta a punta: 8 formatos con ticket de un solo uso
-tests/fallos-parciales.sh       # Documentos o RustFS a 0: Core sigue y responde 503 claro
-tests/bruno.sh                  # colección Bruno del backend contra una base desechable
-tests/security-scans.sh         # Trivy de las imágenes en uso y Pod Security «restricted» en seco
-scripts/validate.sh             # sin clúster: Kustomize, kubeconform 1.37.1 estricto, Trivy, scripts y compose.yaml
-scripts/cluster-down.sh         # borra el clúster y TODOS sus datos
-```
+## Requisitos
 
-Carga y resiliencia (E5), con k6 en la misma laptop y prioridad mínima; cada una toma los candados de turno y del
-clúster, exige 6 GB libres y se detiene si quedan menos de 3 GB. Resultados en
-[docs/evidencias/k3d-microservicios](docs/evidencias/k3d-microservicios/README.md):
+Linux x86-64 con unos 6 GB de memoria libre para construir las imágenes. En reposo el clúster usa unos 2,5 GB.
+
+| Herramienta | Versión probada | Uso |
+|---|---|---|
+| Docker Engine con Compose | 29.10 (Compose 5.8) | obligatorio |
+| k3d | 5.9.0 | obligatorio |
+| kubectl | 1.35 | obligatorio |
+| jq, openssl, git, curl | jq 1.8, OpenSSL 4.0, git 2.56, curl 8.21 | obligatorios |
+| k6 | 2.4.0 | opcional: pruebas de carga |
+| kubeconform | 0.8.0 | opcional: `scripts/validate.sh` |
+| Trivy | 0.77.0 | opcional: `scripts/validate.sh` y `tests/security-scans.sh` |
+
+Los scripts buscan también las herramientas en `~/.local/bin`. Hace falta internet la primera vez: se
+descargan las imágenes base y las de terceros.
+
+## Levantar todo
 
 ```bash
-tests/run-hpa.sh                       # escalado de Core con la JVM caliente: 0→40 usuarios en 1 min, 3 min y bajada en 1 min
-tests/resiliencia.sh caidas            # borra un pod de Core, el de Documentos y el de web bajo carga
-tests/resiliencia.sh actualizaciones   # rollout restart de Core y de Documentos bajo carga
-tests/exportaciones.sh                 # 5 y 10 exportaciones pesadas a la vez, Documentos con 1 y 2 réplicas
+git clone --recurse-submodules https://github.com/Emil2245/thesis-deploy.git
+cd thesis-deploy
+scripts/local-up.sh
 ```
 
-`scripts/imagenes.sh` construye las tres imágenes desde los worktrees `k3d` del backend y el frontend
-(`BACKEND_DIR` / `FRONTEND_DIR` para otros), las etiqueta con el commit corto, comprueba en cada nodo que se
-importaron y escribe las etiquetas en `k8s/overlays/local/imagenes/kustomization.yaml`. Exige el repositorio sin
-cambios sin confirmar. Si el 8090 está ocupado, `PUERTO=18080`; entonces hay que cambiar también la dirección de
-`k8s/overlays/local/core.yaml` (enlaces de los correos y CORS).
+Mientras la rama no se una a `main`, clone con `-b feat/k3d-microservicios`.
 
-El contexto `k3d-propuestas` se añade a `~/.kube/config` (Headlamp lo ve) sin cambiar el activo. Las claves se
-generan una vez y viven solo en el clúster. Para leer la de `admin@uce.edu.ec`:
+`local-up.sh` crea el clúster, construye las tres imágenes, genera las claves, aplica los manifiestos y espera a
+que la aplicación responda. Se puede repetir sin perder datos. La primera vez tarda unos 10 minutos, casi todo en
+construir el backend. Si se clonó sin `--recurse-submodules`, el script inicializa los submódulos.
+
+Aplicación: **http://propuestas.localhost:8090**. No hace falta tocar `/etc/hosts`: `*.localhost` apunta al
+propio equipo.
+
+Cuentas sembradas: `admin@uce.edu.ec`, `john@uce.edu.ec` y `ana@gmail.com`. Las claves se generan al crear el
+clúster y no están en git. Clave del administrador:
 
 ```bash
 kubectl --context k3d-propuestas -n propuestas get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo
 ```
 
-Para repetir solo la preparación de RustFS (un Job no se modifica; se borra y se aplica de nuevo):
+Los scripts usan siempre `--context k3d-propuestas`. El contexto se añade a `~/.kube/config` sin cambiar el
+activo.
+
+## Herramientas de observación
+
+- **Headlamp**: abrirlo y elegir el contexto `k3d-propuestas`; lee `~/.kube/config`.
+- **Prometheus**: `kubectl --context k3d-propuestas -n propuestas port-forward svc/prometheus 29090:9090` y abrir
+  http://localhost:29090/targets. Core (cada réplica) y Documentos deben estar en UP.
+- **Mailpit** (correos de registro e invitación): `kubectl --context k3d-propuestas -n propuestas port-forward
+  svc/mailpit 28025:8025` y abrir http://localhost:28025.
+
+Si esos puertos están ocupados, use otros libres.
+
+## Apagar y borrar
 
 ```bash
-kubectl --context k3d-propuestas -n propuestas delete job rustfs-init
-kubectl --context k3d-propuestas apply -k k8s/overlays/local
+k3d cluster stop propuestas      # apaga sin borrar datos; scripts/local-up.sh lo vuelve a encender
+scripts/cluster-down.sh          # borra el clúster con la base, los archivos y las claves (-y no pregunta)
 ```
 
-## Reserva con Docker Compose (sin Kubernetes)
+## Reserva con Docker Compose
 
-La misma aplicación con Docker Compose: PostgreSQL, RustFS (con su bucket, cuentas, políticas y vencimiento de
-1 día, preparados con los mismos archivos de `k8s/base/rustfs-init/`), Core, Documentos, web y Mailpit, en una red
-propia. Las claves las genera un contenedor en el volumen `claves`; no dependen de bash ni de openssl del equipo
-ni se guardan en git. Los contenedores corren sin root (UID arbitrario con grupo 0, salvo RustFS, que usa el suyo),
-con raíz de solo lectura y sin capacidades. Solo se publica en `127.0.0.1`, en puertos que no chocan con k3d:
-
-- Aplicación: http://localhost:18080 (`/api` y `/q` a Core, `/` a la web)
-- Mailpit: http://localhost:18025
-
-Usa las imágenes `propuestas/{core,documentos,web}` con la etiqueta del commit de los submódulos; si no existen,
-`docker compose up` las construye desde `apps/` (hace falta `git submodule update --init`) o se pueden construir
-antes con `scripts/imagenes.sh`. Otra etiqueta: `ETIQUETA_BACKEND=<commit> ETIQUETA_WEB=<commit> docker compose up -d`.
+La misma aplicación sin Kubernetes, en http://localhost:18080 (Mailpit en http://localhost:18025). Usa las
+imágenes `propuestas/*` con la etiqueta del commit de los submódulos; si no existen, las construye desde `apps/`.
 
 ```bash
-docker compose up -d --wait     # arranca y espera a que todo esté sano (la primera vez, unos 2 min)
-docker compose exec core sh -c '. /etc/propuestas/claves/env; echo "$SEED_ADMIN_PASSWORD"'   # clave de admin@uce.edu.ec
-COMPOSE=compose.yaml APP=http://localhost:18080 tests/e2e-export.sh   # exportación de punta a punta
-docker compose stop             # detiene sin borrar datos
-docker compose down -v          # borra contenedores, red y volúmenes (datos y claves)
+docker compose up -d --wait
+docker compose exec core sh -c '. /etc/propuestas/claves/env; echo "$SEED_ADMIN_PASSWORD"'   # clave de admin
+docker compose down -v           # borra contenedores, red, datos y claves
 ```
 
-## Releases
+## Pruebas y validación
 
-Los submódulos fijan la versión de la aplicación. `scripts/bump-submodules.sh` avanza `apps/*` a la rama de
-`.gitmodules` (main por defecto), actualiza las etiquetas por defecto de `compose.yaml` y hace el commit (`-y` no
-pregunta). Al publicarlo en `main` (o al crear una etiqueta `v*`), `release.yml` construye Core, Documentos y web
-desde el commit de cada submódulo, las escanea con Trivy y las publica en GHCR como
-`propuestas-{core,documentos,web}:<commit corto>`. El despliegue es manual; no hay commits del bot.
+Con el clúster encendido:
 
-Decisiones: [docs/decisiones.md](docs/decisiones.md). Operación: [docs/runbook.md](docs/runbook.md).
+```bash
+tests/aplicacion.sh              # pods, migraciones, ingress, inicio de sesión, red y Prometheus
+tests/plataforma.sh              # permisos, red, datos y métricas; reinicia PostgreSQL y RustFS
+tests/e2e-export.sh              # 8 exportaciones con ticket de un solo uso
+tests/fallos-parciales.sh        # Documentos o RustFS caídos: Core sigue y responde 503
+tests/security-scans.sh          # Trivy de las imágenes en uso y Pod Security «restricted»
+COMPOSE=compose.yaml APP=http://localhost:18080 tests/e2e-export.sh   # lo mismo contra Compose
+```
+
+Sin clúster: `scripts/validate.sh` (Kustomize, kubeconform estricto, Trivy de configuración, scripts y
+`compose.yaml`).
+
+Carga y resiliencia con k6 (exigen 6 GB libres): `tests/run-hpa.sh`, `tests/resiliencia.sh caidas`,
+`tests/resiliencia.sh actualizaciones` y `tests/exportaciones.sh`. La colección Bruno del backend:
+`tests/bruno.sh` (necesita `bru`).
+
+Evidencias: [docs/evidencias/k3d-microservicios](docs/evidencias/k3d-microservicios/README.md). Las carpetas
+de otros entornos en `docs/evidencias/` son históricas.
+
+## Estructura
+
+```
+apps/backend, apps/frontend   submódulos
+k8s/base/                     Core, Documentos, web, PostgreSQL, RustFS, Prometheus, ingress y NetworkPolicy
+k8s/overlays/local/           k3d: etiquetas de las imágenes, Mailpit, UID arbitrario, Core de 2 a 4 réplicas
+compose.yaml, compose/        reserva con Docker Compose
+scripts/                      local-up, cluster-up, cluster-down, imagenes, secretos, plataforma-up, validate, bump-submodules
+tests/                        pruebas del clúster, de Compose y de carga (load/, con k6)
+.github/workflows/            validate.yml y release.yml (imágenes a GHCR)
+```
+
+Más: [docs/runbook.md](docs/runbook.md) (operación y problemas) y [docs/decisiones.md](docs/decisiones.md).
