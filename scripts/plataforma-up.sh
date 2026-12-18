@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Levanta la plataforma local: clúster, claves, PostgreSQL, RustFS, Prometheus y Mailpit.
+# El overlay incluye también Core, Documentos y web: sus imágenes las importa scripts/imagenes.sh
+# (scripts/local-up.sh hace las dos cosas en orden).
 # Se puede repetir. PUERTO cambia el puerto del equipo (por defecto 8090).
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
