@@ -26,6 +26,10 @@ done
 pods_vivos() { # pods de larga vida que no se están borrando
   "${K[@]}" get pods -l '!prueba,!job-name' -o json | jq '[.items[] | select(.metadata.deletionTimestamp == null)]'
 }
+listos() { # selector -> pods listos en este momento (nombre IP), sin los que se están borrando
+  "${K[@]}" get pods -l "$1" -o json | jq -r '.items[] | select(.metadata.deletionTimestamp == null)
+    | select(any(.status.conditions[]?; .type == "Ready" and .status == "True")) | "\(.metadata.name) \(.status.podIP)"'
+}
 for _ in $(seq 90); do
   [ "$(pods_vivos | jq '[.[] | select(any(.status.conditions[]?; .type == "Ready" and .status == "True") | not)] | length')" = 0 ] && break
   sleep 2
@@ -68,13 +72,16 @@ ok "versiones 001 a $(printf %03d "$MIGRACIONES") en orden" \
   "$(sql "SELECT string_agg(version, ' ' ORDER BY installed_rank) FROM flyway_schema_history")" \
   "$(seq -f %03g -s ' ' 1 "$MIGRACIONES")"
 # Una réplica aplica y la otra encuentra el esquema al día. Si los pods se recrearon, ninguna aplica.
+# Solo cuentan los pods listos ahora: los que el HPA está creando aún no han pasado por Flyway.
 aplicaron=0
-for pod in $("${K[@]}" get pods -l app.kubernetes.io/name=core -o name); do
+mapfile -t CORE_LISTOS < <(listos app.kubernetes.io/name=core | cut -d' ' -f1)
+ok "al menos 2 réplicas de Core listas para revisar Flyway" "$([ "${#CORE_LISTOS[@]}" -ge 2 ] && echo sí || echo "${#CORE_LISTOS[@]}")" sí
+for pod in "${CORE_LISTOS[@]}"; do
   linea="$("${K[@]}" logs "$pod" -c core | grep '^{' | jq -r 'select(.loggerName | startswith("org.flywaydb.core.internal.command.DbMigrate")) | .message' |
     grep -E 'Successfully applied|up to date')"
-  echo "      ${pod#pod/}: $linea"
+  echo "      $pod: $linea"
   grep -qE 'Successfully applied [1-9]' <<<"$linea" && aplicaron=$((aplicaron + 1))
-  ok "${pod#pod/} terminó Flyway" "$([ -n "$linea" ] && echo sí)" sí
+  ok "$pod terminó Flyway" "$([ -n "$linea" ] && echo sí)" sí
 done
 ok "como mucho una réplica aplicó migraciones" "$([ "$aplicaron" -le 1 ] && echo sí)" sí
 
@@ -111,11 +118,12 @@ for h in documentos rustfs prometheus mailpit core; do
 done
 
 echo "== Red entre los pods reales [$SECONDS s]"
-conecta() { # deployment, destino, puerto, esperado
-  local r
+conecta() { # deployment, destino, puerto, esperado (desde un pod listo, no uno que el HPA está creando)
+  local r pod
+  pod="$(listos "app.kubernetes.io/name=$1" | head -1 | cut -d' ' -f1)"
   for _ in 1 2 3; do
     # shellcheck disable=SC2016 # se expande dentro del pod
-    r="$("${K[@]}" exec "deploy/$1" -- bash -c 'timeout 3 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null && echo pasa || echo bloqueado' sh "$2" "$3" 2>/dev/null </dev/null)"
+    r="$("${K[@]}" exec "${pod:-deploy/$1}" -- bash -c 'timeout 3 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null && echo pasa || echo bloqueado' sh "$2" "$3" 2>/dev/null </dev/null)"
     [ "$r" = "$4" ] && break
   done
   ok "$1 -> $2:$3 $4" "$r" "$4"
@@ -130,15 +138,20 @@ conecta documentos core 8080 bloqueado
 conecta core documentos 9000 bloqueado
 
 echo "== Prometheus [$SECONDS s]"
-esperados="$("${K[@]}" get pods -l 'app.kubernetes.io/name in (core,documentos)' -o json |
-  jq -r '[.items[] | "\(.metadata.labels["app.kubernetes.io/name"]) \(.status.podIP):9000 up"] | sort | join(",")')"
+# Cada réplica lista de Core y Documentos debe estar UP; las que el HPA está creando aún pueden no
+# aparecer o estar DOWN. El conjunto de listas se recalcula en cada intento.
 for _ in $(seq 20); do
+  esperados="$( { listos app.kubernetes.io/name=core | sed 's/^/core /'; listos app.kubernetes.io/name=documentos | sed 's/^/documentos /'; } |
+    awk '{print $1, $3 ":9000 up"}' | sort | paste -sd,)"
   vistos="$("${K[@]}" exec deploy/prometheus -- wget -qO- http://localhost:9090/api/v1/targets 2>/dev/null |
-    jq -r '[.data.activeTargets[] | "\(.labels.job) \(.labels.instance) \(.health)"] | sort | join(",")')"
+    jq -r '[.data.activeTargets[] | "\(.labels.job) \(.labels.instance) \(.health)"] | .[]' | sort |
+    grep -Fxf <(tr , '\n' <<<"$esperados") | paste -sd,)"
   [ "$vistos" = "$esperados" ] && break
   sleep 3
 done
-ok "cada réplica de Core y Documentos en UP" "$vistos" "$esperados"
+ok "al menos 2 réplicas de Core y 1 de Documentos listas" \
+  "$([ "$(grep -o 'core ' <<<"$esperados" | wc -l)" -ge 2 ] && [ "$(grep -o 'documentos ' <<<"$esperados" | wc -l)" -ge 1 ] && echo sí)" sí
+ok "cada réplica lista de Core y Documentos en UP" "$vistos" "$esperados"
 
 echo
 echo "Fallos: $FALLOS ($SECONDS s)"
