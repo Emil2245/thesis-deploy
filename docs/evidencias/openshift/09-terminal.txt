@@ -1,0 +1,45 @@
+$ oc whoami && oc project -q
+emil2245
+emil2245-dev
+
+$ oc get pods,hpa,route
+NAME                              READY   STATUS      RESTARTS   AGE
+pod/core-84d67b5d96-h2knv         1/1     Running     0          108s
+pod/core-84d67b5d96-h6hl8         1/1     Running     0          2m46s
+pod/core-84d67b5d96-qrp2m         1/1     Running     0          2m57s
+pod/documentos-86ccbf46b-54xzn    1/1     Running     0          2m57s
+pod/mailpit-8445696f59-dwdxn      1/1     Running     0          109m
+pod/postgres-0                    1/1     Running     0          109m
+pod/prometheus-76c578ffcc-9q5xj   1/1     Running     0          109m
+pod/rustfs-6d6649967f-tddxc       1/1     Running     0          109m
+pod/rustfs-init-ccw6j             0/1     Completed   0          2m55s
+pod/web-cf58fccd4-p7j77           1/1     Running     0          2m56s
+
+NAME                                       REFERENCE         TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/core   Deployment/core   cpu: 1%/60%   2         4         3          109m
+
+NAME                                HOST/PORT                                                    PATH   SERVICES   PORT   TERMINATION     WILDCARD
+route.route.openshift.io/core-api   propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com   /api   core       http   edge/Redirect   None
+route.route.openshift.io/core-q     propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com   /q     core       http   edge/Redirect   None
+route.route.openshift.io/web        propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com   /      web        http   edge/Redirect   None
+
+$ oc get deploy -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image,READY:.status.readyReplicas
+NAME         IMAGE                                                                                             READY
+core         ghcr.io/emil2245/propuestas-core:f519cfb                                                          3
+documentos   ghcr.io/emil2245/propuestas-documentos:f519cfb                                                    1
+mailpit      axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721   1
+prometheus   prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c   1
+rustfs       rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c       1
+web          ghcr.io/emil2245/propuestas-web:2976fe8                                                           1
+
+$ for i in 1..6: curl -X POST https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com/api/v1/auth/login (clave incorrecta)
+401 401 401 401 401 429 
+
+$ APP=https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com tests/e2e-export.sh
+== Cuentas nuevas, verificadas con el correo de Mailpit [0 s]
+== Datos de la exportación [6 s]
+== Los 8 formatos, con ticket de un solo uso [16 s]
+== Idempotencia [28 s]
+== Acceso ajeno y tickets [30 s]
+== Limpieza [39 s]
+Fallos: 0 (39 s)
