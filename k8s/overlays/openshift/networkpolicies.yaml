@@ -1,0 +1,36 @@
+# Lo propio de OpenShift: el DNS vive en openshift-dns (los pods escuchan en 5353) y el router en
+# los namespaces del grupo «ingress». El Sandbox trae además sus propias políticas de entrada
+# (allow-same-namespace, allow-from-openshift-ingress...): como las políticas se suman, dentro del
+# proyecto la entrada queda abierta y lo que de verdad restringe aquí es la salida.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dns
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: openshift-dns}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+        - {port: 5353, protocol: UDP}
+        - {port: 5353, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress-controller
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [core, web]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {policy-group.network.openshift.io/ingress: ""}
+      ports:
+        - {port: 8080, protocol: TCP}

@@ -1,0 +1,7 @@
+# Mailpit recibe los correos de registro e invitación. Lo usan k3d y OpenShift: en el Sandbox no hay
+# SMTP, así que los enlaces de verificación se leen en Mailpit con port-forward.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - mailpit.yaml
+  - networkpolicies.yaml

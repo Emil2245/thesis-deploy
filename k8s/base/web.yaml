@@ -66,6 +66,10 @@ spec:
             # nginx guarda aquí su PID y los cuerpos temporales.
             - {name: tmp, mountPath: /tmp}
             - {name: cache, mountPath: /var/cache/nginx}
+            # Corrección de rutas mientras no se publique la imagen web con ella (ver web/default.conf).
+            - {name: nginx, mountPath: /etc/nginx/conf.d/default.conf, subPath: default.conf, readOnly: true}
       volumes:
         - {name: tmp, emptyDir: {}}
         - {name: cache, emptyDir: {}}
+        - name: nginx
+          configMap: {name: web-nginx}

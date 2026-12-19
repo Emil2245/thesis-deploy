@@ -6,7 +6,8 @@ Despliegue local de la plataforma de propuestas técnico-económicas. Son tres m
 - **Documentos**: genera los archivos XLSX, PDF, DOCX y MSPDI.
 - **web**: la interfaz.
 
-Corren en Kubernetes con **k3d**, junto a PostgreSQL, RustFS (almacén S3 privado), Prometheus y Mailpit. Hay
+Corren en Kubernetes con **k3d**, junto a PostgreSQL, RustFS (almacén S3 privado), Prometheus y Mailpit, y en la
+nube en el **OpenShift Developer Sandbox** con las mismas piezas ([más abajo](#openshift-developer-sandbox)). Hay
 también una reserva con **Docker Compose**, sin Kubernetes.
 
 El código de la aplicación entra como submódulos: `apps/backend` (thesis-back-quarkus) y `apps/frontend`
@@ -75,6 +76,35 @@ k3d cluster stop propuestas      # apaga sin borrar datos; scripts/local-up.sh l
 scripts/cluster-down.sh          # borra el clúster con la base, los archivos y las claves (-y no pregunta)
 ```
 
+## OpenShift Developer Sandbox
+
+La misma aplicación en la nube, con las imágenes publicadas en GHCR (`release.yml`). Solo hace falta `oc`, `jq`,
+`openssl` y `curl`; no se construye nada en la laptop.
+
+```bash
+oc login --token=... --server=https://api....openshiftapps.com:6443   # «Copy login command» en la consola
+scripts/openshift-up.sh
+```
+
+El script usa el proyecto activo de `oc` (`<usuario>-dev`), deduce el host público de la consola y lo escribe en
+`k8s/overlays/openshift/parametros.env`, genera las claves en el proyecto si no existen y aplica
+`k8s/overlays/openshift`. Se puede repetir sin perder datos. Tarda unos 2 minutos.
+
+Aplicación: **https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com** (Sandbox de `emil2245`).
+
+```bash
+oc get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo   # clave de admin
+oc port-forward svc/prometheus 29090:9090     # http://localhost:29090/targets
+oc port-forward svc/mailpit 28025:8025        # http://localhost:28025: correos de registro e invitación
+APP=https://<host> CONTEXTO="$(oc config current-context)" NAMESPACE="$(oc project -q)" tests/e2e-export.sh
+```
+
+Diferencias con k3d: Routes con TLS en el router en lugar del Ingress, UID que asigna OpenShift, DNS en
+`openshift-dns`, Core de 2 a 4 réplicas por la cuota de 3 CPU solicitadas, y sin SMTP real (los correos quedan en
+Mailpit). El Sandbox apaga los pods a las 12 horas y caduca a los 30 días: `scripts/openshift-up.sh` los vuelve a
+encender. Para borrarlo todo: `oc delete -k k8s/overlays/openshift` y `oc delete secret,pvc -l
+app.kubernetes.io/part-of=propuestas`.
+
 ## Reserva con Docker Compose
 
 La misma aplicación sin Kubernetes, en http://localhost:18080 (Mailpit en http://localhost:18025). Usa las
@@ -116,7 +146,7 @@ apps/backend, apps/frontend   submódulos
 k8s/base/                     Core, Documentos, web, PostgreSQL, RustFS, Prometheus, ingress y NetworkPolicy
 k8s/overlays/local/           k3d: etiquetas de las imágenes, Mailpit, UID arbitrario, Core de 2 a 4 réplicas
 compose.yaml, compose/        reserva con Docker Compose
-scripts/                      local-up, cluster-up, cluster-down, imagenes, secretos, plataforma-up, validate, bump-submodules
+scripts/                      local-up, openshift-up, cluster-up, cluster-down, imagenes, secretos, plataforma-up, validate, bump-submodules
 tests/                        pruebas del clúster, de Compose y de carga (load/, con k6)
 .github/workflows/            validate.yml y release.yml (imágenes a GHCR)
 ```

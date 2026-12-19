@@ -1,0 +1,62 @@
+# OpenShift Developer Sandbox. Se aplica en el proyecto activo de `oc` (<usuario>-dev): sin namespace
+# propio, porque el Sandbox da uno solo. OpenShift asigna el UID (restricted-v2) y el grupo 0, así
+# que no se fija usuario. Las imágenes salen de GHCR (release.yml).
+#   scripts/openshift-up.sh      escribe parametros.env con el host del Sandbox, crea las claves y aplica
+#   oc apply -k k8s/overlays/openshift   lo mismo a mano, con las claves ya creadas
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - routes.yaml
+  - networkpolicies.yaml
+components:
+  - ../../components/mailpit
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: propuestas
+    includeTemplates: true
+images:
+  - {name: propuestas/core, newName: ghcr.io/emil2245/propuestas-core, newTag: "3ef5ae8"}
+  - {name: propuestas/documentos, newName: ghcr.io/emil2245/propuestas-documentos, newTag: "3ef5ae8"}
+  - {name: propuestas/web, newName: ghcr.io/emil2245/propuestas-web, newTag: "54c831a"}
+# El host público depende del usuario y del clúster del Sandbox: vive en parametros.env.
+configMapGenerator:
+  - name: openshift-parametros
+    envs: [parametros.env]
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        config.kubernetes.io/local-config: "true"
+replacements:
+  - source: {kind: ConfigMap, name: openshift-parametros, fieldPath: data.HOST}
+    targets:
+      - select: {kind: Route}
+        fieldPaths: [spec.host]
+  - source: {kind: ConfigMap, name: openshift-parametros, fieldPath: data.URL}
+    targets:
+      - select: {kind: Deployment, name: core}
+        fieldPaths:
+          - spec.template.spec.containers.[name=core].env.[name=APP_FRONTEND_BASE_URL].value
+          - spec.template.spec.containers.[name=core].env.[name=CORS_ORIGINS].value
+  - source: {kind: ConfigMap, name: openshift-parametros, fieldPath: data.MAIL_FROM}
+    targets:
+      - select: {kind: Deployment, name: core}
+        fieldPaths:
+          - spec.template.spec.containers.[name=core].env.[name=QUARKUS_MAILER_FROM].value
+patches:
+  - path: core.yaml
+  # El router de OpenShift atiende con Routes; el Ingress de la base no se usa.
+  - target: {kind: Ingress, name: propuestas}
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: propuestas
+  # La cuota del Sandbox es de 3 CPU en solicitudes para todo el proyecto: Core escala de 2 a 4
+  # (con 4 réplicas y una de actualización quedan unas 1,6 CPU solicitadas).
+  - target: {kind: HorizontalPodAutoscaler, name: core}
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 4

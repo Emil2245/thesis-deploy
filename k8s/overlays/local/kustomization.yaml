@@ -5,11 +5,11 @@ namespace: propuestas
 resources:
   - ../../base
   - namespace.yaml
-  - mailpit.yaml
   - networkpolicies.yaml
 components:
   # Etiquetas de las imágenes propias; las escribe scripts/imagenes.sh.
   - imagenes
+  - ../../components/mailpit
 labels:
   - pairs:
       app.kubernetes.io/part-of: propuestas
