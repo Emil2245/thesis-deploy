@@ -28,6 +28,9 @@ for s in "${SCRIPTS[@]}"; do bash -n "$s"; done
 echo "bash -n: ${#SCRIPTS[@]} scripts sin errores de sintaxis"
 if command -v shellcheck >/dev/null; then
   shellcheck "${SCRIPTS[@]}"
+elif command -v docker >/dev/null; then
+  # Sin shellcheck instalado, la misma revisión que hace la CI con su imagen oficial.
+  docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.12.0 "${SCRIPTS[@]}"
 else
   echo "shellcheck no está instalado: se omite."
 fi

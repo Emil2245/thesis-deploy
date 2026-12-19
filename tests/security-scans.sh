@@ -7,7 +7,7 @@
 #   ignorado por git; para renovar la evidencia: OUT=docs/evidencias/k3d-microservicios/seguridad)
 set -u
 export PATH="$HOME/.local/bin:$PATH"
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 K=(kubectl --context k3d-propuestas -n propuestas)
 out="${OUT:-tests/security/results}"
 fallos=0

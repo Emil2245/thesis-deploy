@@ -33,7 +33,7 @@ listos() { # servicio -> nombres de pods listos, uno por línea
 esperar_nuevo() { # servicio, pods anteriores, segundos máximos
   local fin=$((SECONDS + $3))
   while [ "$SECONDS" -lt "$fin" ]; do
-    comm -13 <(echo "$2") <(listos "$1") | grep -q . && return 0
+    grep -q . < <(comm -13 <(echo "$2") <(listos "$1")) && return 0
     sleep 1
   done
   return 1

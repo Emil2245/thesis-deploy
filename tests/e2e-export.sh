@@ -307,6 +307,7 @@ while IFS='|' read -r doc cuerpo ext; do
     "$(grep -ciE '^(content-disposition: attachment|cache-control: no-store|referrer-policy: no-referrer)' "$archivo.cabeceras")" 3
   ok "$nombre: segundo uso del ticket rechazado" "$(descargar "$url" "$TMP/reuso")" 404
   salida="$(python3 -I "$TMP/revisar.py" "$doc" "$fmt" "$archivo" "$(jq -r .sizeBytes <<<"$RB")" "$(jq -r .sha256 <<<"$RB")" "$TMP" 2>&1)"
+  # shellcheck disable=SC2001 # el prefijo va solo en las líneas OK/FALLA: hace falta sed
   sed "s/^\(OK   \|FALLA\) /\1 $nombre: /" <<<"$salida"
   malos="$(grep -vc '^OK ' <<<"$salida")"
   FALLOS=$((FALLOS + malos))
@@ -337,7 +338,7 @@ ok "clave que no es UUIDv7: 400" "$RC" 400
 echo "== Acceso ajeno y tickets [$SECONDS s]"
 for r in "GET /proyectos/$PRY" "GET /presupuestos/$PR" "GET /presupuestos/$PR/cronograma" "GET /apus/${APUS[0]}" \
   "GET /documentos/presupuesto/$PR/preflight?formato=xlsx"; do
-  api ajena ${r% *} "${r#* }"
+  api ajena "${r% *}" "${r#* }"
   ok "otra cuenta: ${r% *} ${r#* } da 404" "$RC" 404
   ok "otra cuenta: la respuesta no muestra datos del proyecto" "$(grep -cE "E2E k3d|CAPITULO E2E|E2E-APU|$PRY" <<<"$RB")" 0
 done

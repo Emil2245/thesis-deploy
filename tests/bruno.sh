@@ -41,7 +41,7 @@ secreto() { "${K[@]}" get secret core -o jsonpath="{.data.$1}" | base64 -d; }
 libre() { echo $((20000 + RANDOM % 20000)); }
 
 CARPETAS=("$@")
-[ ${#CARPETAS[@]} -gt 0 ] || mapfile -t CARPETAS < <(cd "$BRUNO_DIR" && ls -d [0-9][0-9]-* | sort)
+[ ${#CARPETAS[@]} -gt 0 ] || mapfile -t CARPETAS < <(cd "$BRUNO_DIR" && compgen -G '[0-9][0-9]-*' | sort)
 
 echo "== Base $BASE y pod $POD [$SECONDS s]"
 "${K[@]}" exec postgres-0 -- psql -U postgres -qc "CREATE DATABASE $BASE OWNER propuestas" </dev/null || exit 1
@@ -57,7 +57,7 @@ echo "== Base $BASE y pod $POD [$SECONDS s]"
 P_CORE="$(libre)"
 # port-forward se cierra si una conexión falla: se abre solo cuando Core ya escucha.
 for _ in $(seq 90); do
-  "${K[@]}" logs "$POD" 2>/dev/null | grep -q '"message":"propuestas-api .* started in' && break
+  grep -q '"message":"propuestas-api .* started in' < <("${K[@]}" logs "$POD" 2>/dev/null) && break
   sleep 2
 done
 "${K[@]}" port-forward "pod/$POD" "$P_CORE:8080" >/dev/null 2>&1 &
@@ -93,7 +93,7 @@ correr() { # nombre del informe, argumentos de bru (rutas y opciones)
     done
 }
 archivos() { # carpeta, patrón de nombre -> rutas relativas a la colección, en orden
-  (cd "$BRUNO_DIR" && ls "$1"/$2 | sort)
+  (cd "$BRUNO_DIR" && compgen -G "$1/$2" | sort)
 }
 enlace() { # correo, asunto, texto previo al token -> token del último correo con ese asunto
   local id
@@ -107,7 +107,10 @@ enlace() { # correo, asunto, texto previo al token -> token del último correo c
 }
 
 # Las heredadas usan dos cuentas nuevas, las mismas en las cuatro carpetas.
-export BRU_U1_PASSWORD="Bru$(openssl rand -hex 8)1" BRU_U2_PASSWORD="Bru$(openssl rand -hex 8)2" BRU_ADMIN_PASSWORD=""
+BRU_U1_PASSWORD="Bru$(openssl rand -hex 8)1"
+BRU_U2_PASSWORD="Bru$(openssl rand -hex 8)2"
+BRU_ADMIN_PASSWORD=""
+export BRU_U1_PASSWORD BRU_U2_PASSWORD BRU_ADMIN_PASSWORD
 U1="bru-u1-$M@example.test"
 U2="bru-u2-$M@example.test"
 CUENTAS=(--env-var "u1Email=$U1" --env-var "u2Email=$U2")
