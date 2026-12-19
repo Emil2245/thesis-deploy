@@ -33,12 +33,11 @@ descargan las imágenes base y las de terceros.
 ## Levantar todo
 
 ```bash
-git clone --recurse-submodules -b feat/k3d-microservicios https://github.com/Emil2245/thesis-deploy.git
+git clone --recurse-submodules https://github.com/Emil2245/thesis-deploy.git
 cd thesis-deploy
 scripts/local-up.sh
 ```
 
-La rama `feat/k3d-microservicios` es la vigente hasta que se una a `main`; después basta con quitar `-b …`.
 k3d sugiere `kubectl config use-context k3d-propuestas`: no hace falta. Los scripts no cambian el contexto activo y
 todos los comandos de esta guía usan `--context k3d-propuestas`.
 
