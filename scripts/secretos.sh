@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 # Genera las claves de la plataforma y las guarda solo en el clúster, un Secret por consumidor.
 # No imprime valores ni deja archivos. Si los Secrets ya existen, no cambia nada.
+#   scripts/secretos.sh             k3d (contexto k3d-propuestas, namespace propuestas)
+#   scripts/secretos.sh openshift   proyecto activo de `oc` (lo usa scripts/openshift-up.sh)
 set -euo pipefail
-export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
+export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
-K=(kubectl --context k3d-propuestas -n propuestas)
 CONSUMIDORES=(postgres rustfs rustfs-init core documentos)
 
-"${K[@]}" apply -f k8s/overlays/local/namespace.yaml >/dev/null
+if [ "${1:-local}" = openshift ]; then
+  K=(oc)
+else
+  export KUBECONFIG="$HOME/.kube/config"
+  K=(kubectl --context k3d-propuestas -n propuestas)
+  "${K[@]}" apply -f k8s/overlays/local/namespace.yaml >/dev/null
+fi
 
 existentes="$("${K[@]}" get secret "${CONSUMIDORES[@]}" --ignore-not-found -o name | wc -l)"
 if [ "$existentes" -eq "${#CONSUMIDORES[@]}" ]; then
@@ -19,7 +26,7 @@ elif [ "$existentes" -gt 0 ]; then
   cat >&2 <<FIN
 Para generarlos todos de nuevo sin perder datos (las cuentas sembradas ya creadas conservan su clave anterior):
   ${K[*]} delete secret ${CONSUMIDORES[*]} --ignore-not-found
-  scripts/secretos.sh
+  scripts/secretos.sh ${1:-}
   ${K[*]} rollout restart statefulset,deployment
   scripts/plataforma-up.sh
 FIN

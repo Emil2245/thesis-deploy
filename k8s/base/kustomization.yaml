@@ -25,6 +25,9 @@ configMapGenerator:
       - rustfs-init/politica-core.json
       - rustfs-init/politica-documentos.json
       - rustfs-init/vencimiento.json
+  - name: web-nginx
+    files:
+      - web/default.conf
   - name: prometheus
     files:
       - prometheus/prometheus.yml

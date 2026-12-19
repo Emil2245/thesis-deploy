@@ -1,0 +1,44 @@
+# Las mismas rutas que el Ingress de k3d, con TLS en el router (certificado del Sandbox) y http
+# redirigido a https. /q va a Core, que no lo sirve en 8080, para que no caiga en la web.
+# Documentos, RustFS, Prometheus y Mailpit no tienen ruta. El host lo pone parametros.env.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: web
+  labels:
+    app.kubernetes.io/name: web
+spec:
+  host: HOST
+  path: /
+  to: {kind: Service, name: web, weight: 100}
+  port: {targetPort: http}
+  tls: {termination: edge, insecureEdgeTerminationPolicy: Redirect}
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: core-api
+  labels:
+    app.kubernetes.io/name: core
+  annotations:
+    # Las exportaciones grandes pueden tardar más que los 30 s por defecto del router.
+    haproxy.router.openshift.io/timeout: 120s
+spec:
+  host: HOST
+  path: /api
+  to: {kind: Service, name: core, weight: 100}
+  port: {targetPort: http}
+  tls: {termination: edge, insecureEdgeTerminationPolicy: Redirect}
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: core-q
+  labels:
+    app.kubernetes.io/name: core
+spec:
+  host: HOST
+  path: /q
+  to: {kind: Service, name: core, weight: 100}
+  port: {targetPort: http}
+  tls: {termination: edge, insecureEdgeTerminationPolicy: Redirect}

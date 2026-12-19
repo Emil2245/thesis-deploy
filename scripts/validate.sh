@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Revisa sin clúster lo que despliega k3d: render de Kustomize, esquemas de Kubernetes 1.37.1
+# Revisa sin clúster lo que despliegan k3d y OpenShift: render de Kustomize, esquemas de Kubernetes 1.37.1
 # en modo estricto, Trivy (HIGH y CRITICAL), la sintaxis de los scripts y, si hay Docker, el
 # compose.yaml de reserva.
 set -euo pipefail
@@ -12,12 +12,13 @@ done
 SALIDA="$(mktemp -d)"
 trap 'rm -rf "$SALIDA"' EXIT
 
-for k in k8s/base k8s/overlays/local; do
+for k in k8s/base k8s/overlays/local k8s/overlays/openshift; do
   f="$SALIDA/${k//\//-}.yaml"
   echo "== $k"
   kubectl kustomize "$k" > "$f"
-  # Sin -ignore-missing-schemas: todos los objetos son de Kubernetes, sin CRD.
-  kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" "$f"
+  # Sin -ignore-missing-schemas: todos los objetos son de Kubernetes. La única excepción es la
+  # Route de OpenShift, que kubeconform no conoce y se omite por nombre.
+  kubeconform -strict -summary -skip Route -kubernetes-version "$K8S_VERSION" "$f"
   # Trivy no acepta varios objetivos a la vez: un archivo por llamada.
   trivy config --quiet --severity HIGH,CRITICAL --exit-code 1 "$f"
 done

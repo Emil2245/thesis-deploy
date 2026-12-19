@@ -26,7 +26,25 @@ K="kubectl --context k3d-propuestas -n propuestas"
 | Apagar | `k3d cluster stop propuestas` |
 | Borrar todo | `scripts/cluster-down.sh` (base, archivos y claves) |
 
+### OpenShift Developer Sandbox
+
+Con `oc` en sesión y el proyecto `<usuario>-dev` activo; las órdenes son las mismas cambiando `$K` por `oc`.
+
+| Qué | Cómo |
+|---|---|
+| Levantar, repetir o encender tras el apagado de 12 h | `scripts/openshift-up.sh` |
+| Nueva versión | Esperar a que `release.yml` publique las imágenes del commit en GHCR, cambiar `newTag` en `k8s/overlays/openshift/kustomization.yaml` y `scripts/openshift-up.sh` |
+| Otro Sandbox u otro usuario | `oc login` con el nuevo y `scripts/openshift-up.sh`: reescribe `parametros.env` con su host |
+| Prueba de punta a punta | `APP=https://<host> CONTEXTO="$(oc config current-context)" NAMESPACE="$(oc project -q)" tests/e2e-export.sh` |
+| Borrar todo | `oc delete -k k8s/overlays/openshift` y `oc delete secret,pvc -l app.kubernetes.io/part-of=propuestas` |
+
+Los demás `tests/*.sh` y las pruebas de carga usan el contexto fijo `k3d-propuestas`.
+
 ## Problemas frecuentes
+
+**Una ruta de la web abierta directamente da 301 al puerto 8080 o 403** (por ejemplo `/plantillas`, que
+coincide con la carpeta estática `plantillas/`). Lo corrige `k8s/base/web/default.conf`, montado sobre el de la
+imagen hasta que se publique la web con la corrección de `thesis-front-react` (`fix/nginx-rutas-spa`).
 
 **El puerto 8090 está ocupado.** `cluster-up.sh` lo detecta y se detiene. Use otro libre, por ejemplo
 `PUERTO=18090 scripts/local-up.sh`; el 18080 lo usa la reserva Compose. Cambie también la dirección en
