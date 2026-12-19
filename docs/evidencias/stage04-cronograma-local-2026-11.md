@@ -1,5 +1,7 @@
 # Etapa 04 — verificación local de cronograma (11 de noviembre de 2026)
 
+> **HISTÓRICO (2026-12-19):** prueba local contra Floci (retirado el 2026-12-17), hoy cubierta por `tests/e2e-export.sh` en k3d; lo superan thesis-docs `plan/architecture/10-recorte-y-microservicios-k3d-openshift.md` y `11-plan-por-etapas-k3d.md`; evidencia vigente en [`k3d-microservicios/`](k3d-microservicios/README.md). Los scripts que cita pueden ya no existir.
+
 **Resultado local:** Core → Documentos → FLoCI → ticket de Core funciona por HTTP para XLSX, PDF y MSPDI XML. También se verificó el clic y la descarga de los tres formatos en el navegador integrado de Orca, incluido PDF A3. La prueba específica con Playwright no se ejecutó porque falta su Chromium; no se instaló ni cambió Node.
 
 ## Entorno y caso aislado

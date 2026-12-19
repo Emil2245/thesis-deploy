@@ -1,5 +1,7 @@
 # Floci local con microservicios (Core + Documentos + web) — 2026-11-13
 
+> **HISTÓRICO (2026-12-19):** entorno Floci, retirado el 2026-12-17; lo superan thesis-docs `plan/architecture/10-recorte-y-microservicios-k3d-openshift.md` y `11-plan-por-etapas-k3d.md`; evidencia vigente en [`k3d-microservicios/`](k3d-microservicios/README.md). Los scripts que cita pueden ya no existir.
+
 Despliegue del entorno AWS emulado (`infra/aws-floci`, overlay `aws`) con la
 versión de microservicios, ejecutando Floci **en el portátil de desarrollo**
 (modo local, sin VM `aws-lab-1` ni SSH).
