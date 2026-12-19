@@ -1,0 +1,24 @@
+{
+  "k6_inicio": "2026-12-18T19:11:36Z",
+  "k6_fin": "2026-12-18T19:18:41Z",
+  "registro_fin": "2026-12-18T19:18:41Z",
+  "k6_codigo": 0,
+  "reinicios": [
+    {
+      "pod": "core-7849d4bff5-rxblq",
+      "reinicios": 0,
+      "ultimo": null
+    },
+    {
+      "pod": "core-7849d4bff5-wmrb9",
+      "reinicios": 0,
+      "ultimo": null
+    },
+    {
+      "pod": "documentos-5fdfd777c5-bwhmh",
+      "reinicios": 0,
+      "ultimo": null
+    }
+  ],
+  "vigilante": "MemAvailable mínima durante la corrida: 16878 MiB"
+}

@@ -1,0 +1,45 @@
+{
+  "corridas": [
+    {
+      "replicas_documentos": 1,
+      "simultaneas": 10,
+      "inicio": "2026-12-18T18:54:57Z",
+      "fin": "2026-12-18T18:55:27Z",
+      "k6_codigo": 99,
+      "peticiones": 33,
+      "tasa_error": 0.8181818181818182,
+      "p95_ms": 16091.420651,
+      "max_ms": 16231.928021,
+      "mem_core_max_mib": 489,
+      "mem_documentos_max_mib": 492,
+      "jvm_documentos_max_mib": 166
+    }
+  ],
+  "reinicios": [
+    {
+      "pod": "core-5678ccdd96-bj642",
+      "reinicios": 0,
+      "ultimo": null
+    },
+    {
+      "pod": "core-5678ccdd96-kgcwj",
+      "reinicios": 0,
+      "ultimo": null
+    },
+    {
+      "pod": "core-5678ccdd96-sx4lt",
+      "reinicios": 0,
+      "ultimo": null
+    },
+    {
+      "pod": "core-5678ccdd96-tm4qt",
+      "reinicios": 0,
+      "ultimo": null
+    },
+    {
+      "pod": "documentos-6484b4bb5d-h8k4h",
+      "reinicios": 2,
+      "ultimo": "Error"
+    }
+  ]
+}

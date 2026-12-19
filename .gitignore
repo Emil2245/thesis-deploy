@@ -1,15 +1,7 @@
 *.pem
 .secrets/
-.local-stage03/
 kubeconfig*
-*.tfstate*
-.terraform/
-*.tfvars
-!*.tfvars.example
 tests/load/results/
-!scripts/aws-floci/kubeconfig.sh
-hpa-resultados/
+tests/security/results/
 # salida generada por graphify (grafo, HTML, caché AST, reportes): regenerable, no versionar
 graphify-out/
-# datos de Floci en modo local si FLOCI_DATA_DIR apunta dentro del repo (scripts/aws-floci/local-up.sh)
-.floci-data/

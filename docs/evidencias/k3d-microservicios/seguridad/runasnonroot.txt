@@ -1,0 +1,12 @@
+# pod  runAsNonRoot(pod)  runAsUser(pod)  runAsNonRoot(contenedores)
+core-7fb5bdc55c-2c2pk  true  1000730000  true
+core-7fb5bdc55c-68ppb  true  1000730000  true
+core-7fb5bdc55c-7lp5r  true  1000730000  true
+core-7fb5bdc55c-h98m4  true  1000730000  true
+documentos-7f5794d966-98b7b  true  1000730000  true
+mailpit-845f49c6c9-vs9q6  true  1000730000  true
+postgres-0  true  1000730000  true
+prometheus-84cdb87f96-c72wf  true  1000730000  true
+rustfs-7d566696ff-6vc8g  true  1000730000  true
+rustfs-init-28pth  true  1000730000  true
+web-6d859bbbd4-t4bgz  true  1000730000  true

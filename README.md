@@ -1,77 +1,124 @@
 # thesis-deploy
 
-Repositorio de despliegue cloud-native (GitOps) de la plataforma de propuestas
-técnico-económicas. Fija las versiones exactas de la app como **submódulos git** y
-describe el despliegue con **Kustomize**; **Argo CD** sincroniza el clúster desde este repo.
+Despliegue local de la plataforma de propuestas técnico-económicas. Son tres microservicios:
 
-```
-apps/backend, apps/frontend   submódulos (thesis-back-quarkus, thesis-front-react)
-clusters/local/               configuración k3d
-clusters/aws-floci/           VM aws-lab-1 (Docker + Floci, AWS emulado) y su cloud-init (plan 035)
-k8s/argocd/                   values de Argo CD y app-of-apps (root-local/lab/prod)
-k8s/platform/                 add-ons por directorio: CloudNativePG, cert-manager+issuers, kube-prometheus-stack, loki, tempo, alloy, dashboards, sealed-secrets
-k8s/apps/                     Applications de la app por entorno
-k8s/propuestas/{base,overlays/{local,lab,prod,vps,aws}}   manifiestos Kustomize (Documentos solo en overlays/aws)
-infra/hetzner/                OpenTofu: Hetzner + k3s (plan 010)
-infra/aws-floci/              OpenTofu: EKS + RDS + ECR + S3 + Secrets Manager + ALB sobre AWS emulado (plan 035)
-compose.stage03-local.yaml    alternativa local con Docker Compose (Core + Documentos + web, sin k3d)
-scripts/                      vps/ (up, down, smoke, restore-drill, hpa-test, screenshots, lab-vm), install-tools, prod-up/down, cluster-local-up/down, build-local-images, stage03-local-up, bootstrap, validate, bump-submodules, seal-jwt, lab/ (tunnel-url), aws-floci/ (up, down, root, lab-vm, local-up, e2e-export, smoke, kubeconfig, add-workers, cluster-prep, copy-images, restore-drill, hpa-test, ca, sync-secrets, screenshots)
-tests/                        chaos/, load/, screenshots/, run-all.sh, security-scans.sh (pruebas de resiliencia, carga y seguridad)
-.github/workflows/            validate.yml (PR/push), release.yml (build+push GHCR+bump GitOps)
-docs/                         decisiones.md, runbook.md, evidencias/ (corridas verificadas; índice en evidencias/README.md)
-```
+- **Core**: API REST, cálculo y datos.
+- **Documentos**: genera los archivos XLSX, PDF, DOCX y MSPDI.
+- **web**: la interfaz.
+
+Corren en Kubernetes con **k3d**, junto a PostgreSQL, RustFS (almacén S3 privado), Prometheus y Mailpit. Hay
+también una reserva con **Docker Compose**, sin Kubernetes.
+
+El código de la aplicación entra como submódulos: `apps/backend` (thesis-back-quarkus) y `apps/frontend`
+(thesis-front-react). Cada submódulo fija un commit.
 
 ## Requisitos
-podman rootless (con `podman.socket`), `gh`, y la delegación de cgroups `cpuset`
-(ver [docs/decisiones.md](docs/decisiones.md)). Las CLIs se instalan con `scripts/install-tools.sh`.
 
-## Levantar local en 3 comandos
+Linux x86-64 con unos 6 GB de memoria libre para construir las imágenes. En reposo el clúster usa unos 2,5 GB.
+
+| Herramienta | Versión probada | Uso |
+|---|---|---|
+| Docker Engine con Compose | 29.10 (Compose 5.8) | obligatorio |
+| k3d | 5.9.0 | obligatorio |
+| kubectl | 1.35 | obligatorio |
+| jq, openssl, git, curl | jq 1.8, OpenSSL 4.0, git 2.56, curl 8.21 | obligatorios |
+| k6 | 2.4.0 | opcional: pruebas de carga |
+| kubeconform | 0.8.0 | opcional: `scripts/validate.sh` |
+| Trivy | 0.77.0 | opcional: `scripts/validate.sh` y `tests/security-scans.sh` |
+| shellcheck | — | opcional: `scripts/validate.sh` lo omite si no está |
+
+Los scripts buscan también las herramientas en `~/.local/bin`. Hace falta internet la primera vez: se
+descargan las imágenes base y las de terceros.
+
+## Levantar todo
+
 ```bash
-scripts/cluster-local-up.sh
-scripts/build-local-images.sh      # BACKEND_DIR / FRONTEND_DIR para apuntar a otros worktrees
-scripts/bootstrap.sh local
+git clone --recurse-submodules https://github.com/Emil2245/thesis-deploy.git
+cd thesis-deploy
+scripts/local-up.sh
 ```
-App en http://propuestas.127.0.0.1.sslip.io:8080
 
-## Alternativa local con Docker Compose (sin k3d)
+k3d sugiere `kubectl config use-context k3d-propuestas`: no hace falta. Los scripts no cambian el contexto activo y
+todos los comandos de esta guía usan `--context k3d-propuestas`.
 
-Si `k3d` no está instalado, `scripts/stage03-local-up.sh` levanta Core, Documentos, nginx,
-PostgreSQL, Floci 2.4.0 y Mailpit con `compose.stage03-local.yaml`, construyendo las imágenes
-desde los repositorios hermanos (`BACKEND_DIR` / `FRONTEND_DIR` apuntan a otros worktrees).
-Aplicación en http://127.0.0.1:8080/. Todo escucha solo en loopback y los pares RSA se generan
-en `.local-stage03/` (ignorado por Git). **Es solo local:** no prueba Kubernetes, TLS interno,
-permisos IAM diferenciados ni AWS real, y no sustituye los manifiestos GitOps. Detener sin borrar
-datos: `LOCAL_STAGE03_GID="$(id -g)" docker compose -f compose.stage03-local.yaml stop`.
-Verificaciones: [cronograma local (etapa 04)](docs/evidencias/stage04-cronograma-local-2026-11.md)
-y, con Kubernetes, [Floci local con microservicios](docs/evidencias/floci-local-microservicios-2026-11.md).
+`local-up.sh` crea el clúster, construye las tres imágenes, genera las claves, aplica los manifiestos y espera a
+que la aplicación responda. Se puede repetir sin perder datos. La primera vez tarda unos 10 minutos, casi todo en
+construir el backend. Si se clonó sin `--recurse-submodules`, el script inicializa los submódulos.
 
-## Producción (Hetzner + k3s con OpenTofu)
+Aplicación: **http://propuestas.localhost:8090**. No hace falta tocar `/etc/hosts`: `*.localhost` apunta al
+propio equipo.
+
+Cuentas sembradas: `admin@uce.edu.ec`, `john@uce.edu.ec` y `ana@gmail.com`. Las claves se generan al crear el
+clúster y no están en git. Clave del administrador:
+
 ```bash
-export HCLOUD_TOKEN=... TF_VAR_admin_cidrs='["<tu-ip>/32"]'
-scripts/prod-up.sh      # crea red, firewall, 2 VMs, k3s y Argo CD
-scripts/prod-down.sh    # destruye todo
+kubectl --context k3d-propuestas -n propuestas get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo
 ```
-Detalles, costos y state: [infra/hetzner/README.md](infra/hetzner/README.md).
 
-## Nube emulada (AWS con Floci, plan 035)
-Sustituto ejecutable de producción: OpenTofu crea EKS, RDS (PostgreSQL 18), ECR, S3, Secrets Manager, KMS, ALB, ACM y Route 53
-en un emulador AWS (Floci) que corre en la VM `aws-lab-1` del laboratorio. App en `http://<IP de aws-lab-1>:8080` (ALB emulado). Floci 2.4.0 termina TLS en el listener `:8443` (verificado con la CA del ACM en [la evidencia local](docs/evidencias/floci-local-microservicios-2026-11.md)); Floci 2.3.0, usado en las corridas v1/v2, no lo hacía (ver límites en la evidencia v2). Manual de despliegue verificado: `manual-despliegue-floci/` (repo de documentación).
-Se construyen **tres imágenes** (`propuestas-api`, `propuestas-web`, `propuestas-documentos`) y el overlay `aws` despliega Core, Documentos y web como Deployments separados.
-**Modo local** (Floci en el propio equipo, sin VM ni SSH, un nodo): `scripts/aws-floci/local-up.sh --revision <rama>` construye las imágenes, las copia a ECR con skopeo y ejecuta `up.sh`; `scripts/aws-floci/e2e-export.sh` prueba la exportación POST + ticket de los 8 documentos.
-`scripts/aws-floci/up.sh` · detalles: [clusters/aws-floci/README.md](clusters/aws-floci/README.md), runbook y
-[docs/evidencias/aws-floci-2026-10.md](docs/evidencias/aws-floci-2026-10.md) (v1) y [aws-floci-2026-10-v2.md](docs/evidencias/aws-floci-2026-10-v2.md) (plan 040, sin brechas) y [verificacion-manuales-2026-10.md](docs/evidencias/verificacion-manuales-2026-10.md) (verificación en frío de los manuales, plan 042).
+Los scripts usan siempre `--context k3d-propuestas`. El contexto se añade a `~/.kube/config` sin cambiar el
+activo.
 
-## Despliegue en un VPS genérico (plan 041)
-Una máquina Ubuntu 24.04 con IP pública y SSH (4 vCPU / 8 GB): `scripts/vps/up.sh <ip> --domain <dominio> --issuer <letsencrypt-prod|letsencrypt-staging|selfsigned-ca> [--email <correo>] [--agent <ip2>]`
-instala k3s, Argo CD y toda la plataforma (TLS, PostgreSQL con respaldos a S3, observabilidad, HPA). `scripts/vps/down.sh <ip> --yes` lo desmonta.
-Manual verificado: `manual-despliegue-vps/` (repo de documentación). Detalles: [docs/evidencias/vps-2026-10.md](docs/evidencias/vps-2026-10.md), [verificación en frío del manual](docs/evidencias/verificacion-manuales-2026-10.md), runbook y decisiones.
+## Herramientas de observación
 
-## Releases
-Los submódulos fijan la versión de la app. **Cómo hacer un release:**
-`scripts/bump-submodules.sh` (avanza `apps/*` a `main`, pide confirmación, commitea; `-y` no interactivo) y `git push`.
-`release.yml` construye cada imagen desde el SHA del submódulo, la escanea (Trivy), la publica en GHCR como
-`propuestas-{api,web}:<sha7>` y el bot commitea los tags en `k8s/propuestas/overlays/prod` (`[skip ci]`); Argo CD sincroniza.
-**Límite:** `release.yml` construye solo `api` y `web`; no hay imagen `propuestas-documentos` en GHCR y los manifiestos de `k8s/propuestas/base` no incluyen Documentos. Documentos se despliega únicamente con `overlays/aws` (imagen construida y copiada a ECR por `scripts/aws-floci/local-up.sh`); `local`, `lab`, `prod` y `vps` siguen sin él.
-Validar manifiestos: `scripts/validate.sh`.
+- **Headlamp**: abrirlo y elegir el contexto `k3d-propuestas`; lee `~/.kube/config`.
+- **Prometheus**: `kubectl --context k3d-propuestas -n propuestas port-forward svc/prometheus 29090:9090` y abrir
+  http://localhost:29090/targets. Core (cada réplica) y Documentos deben estar en UP.
+- **Mailpit** (correos de registro e invitación): `kubectl --context k3d-propuestas -n propuestas port-forward
+  svc/mailpit 28025:8025` y abrir http://localhost:28025.
 
-Decisiones y pilares: [docs/decisiones.md](docs/decisiones.md). Operación: [docs/runbook.md](docs/runbook.md).
+Si esos puertos están ocupados, use otros libres.
+
+## Apagar y borrar
+
+```bash
+k3d cluster stop propuestas      # apaga sin borrar datos; scripts/local-up.sh lo vuelve a encender
+scripts/cluster-down.sh          # borra el clúster con la base, los archivos y las claves (-y no pregunta)
+```
+
+## Reserva con Docker Compose
+
+La misma aplicación sin Kubernetes, en http://localhost:18080 (Mailpit en http://localhost:18025). Usa las
+imágenes `propuestas/*` con la etiqueta del commit de los submódulos; si no existen, las construye desde `apps/`.
+
+```bash
+docker compose up -d --wait
+docker compose exec core sh -c '. /etc/propuestas/claves/env; echo "$SEED_ADMIN_PASSWORD"'   # clave de admin
+docker compose down -v           # borra contenedores, red, datos y claves
+```
+
+## Pruebas y validación
+
+Con el clúster encendido:
+
+```bash
+tests/aplicacion.sh              # pods, migraciones, ingress, inicio de sesión, red y Prometheus
+tests/plataforma.sh              # permisos, red, datos y métricas; reinicia PostgreSQL y RustFS
+tests/e2e-export.sh              # 8 exportaciones con ticket de un solo uso
+tests/fallos-parciales.sh        # Documentos o RustFS caídos: Core sigue y responde 503
+tests/security-scans.sh          # Trivy (falla con CRITICAL) y Pod Security «restricted»
+COMPOSE=compose.yaml APP=http://localhost:18080 tests/e2e-export.sh   # lo mismo contra Compose
+```
+
+Sin clúster: `scripts/validate.sh` (Kustomize, kubeconform estricto, Trivy de configuración, scripts y
+`compose.yaml`).
+
+Carga y resiliencia con k6 (exigen 6 GB libres): `tests/run-hpa.sh`, `tests/resiliencia.sh caidas`,
+`tests/resiliencia.sh actualizaciones` y `tests/exportaciones.sh`. La colección Bruno del backend:
+`tests/bruno.sh` (necesita `bru`).
+
+Evidencias: [docs/evidencias/k3d-microservicios](docs/evidencias/k3d-microservicios/README.md). Las carpetas
+de otros entornos en `docs/evidencias/` son históricas.
+
+## Estructura
+
+```
+apps/backend, apps/frontend   submódulos
+k8s/base/                     Core, Documentos, web, PostgreSQL, RustFS, Prometheus, ingress y NetworkPolicy
+k8s/overlays/local/           k3d: etiquetas de las imágenes, Mailpit, UID arbitrario, Core de 2 a 4 réplicas
+compose.yaml, compose/        reserva con Docker Compose
+scripts/                      local-up, cluster-up, cluster-down, imagenes, secretos, plataforma-up, validate, bump-submodules
+tests/                        pruebas del clúster, de Compose y de carga (load/, con k6)
+.github/workflows/            validate.yml y release.yml (imágenes a GHCR)
+```
+
+Más: [docs/runbook.md](docs/runbook.md) (operación y problemas) y [docs/decisiones.md](docs/decisiones.md).

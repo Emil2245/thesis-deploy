@@ -1,0 +1,92 @@
+{
+  "corridas": [
+    {
+      "replicas_documentos": 1,
+      "simultaneas": 5,
+      "inicio": "2026-12-18T18:47:58Z",
+      "fin": "2026-12-18T18:48:04Z",
+      "k6_codigo": 0,
+      "peticiones": 30,
+      "tasa_error": 0,
+      "p95_ms": 1627.0189830499999,
+      "max_ms": 1653.217077,
+      "mem_core_max_mib": 479,
+      "mem_documentos_max_mib": 352,
+      "jvm_documentos_max_mib": 463
+    },
+    {
+      "replicas_documentos": 1,
+      "simultaneas": 10,
+      "inicio": "2026-12-18T18:48:24Z",
+      "fin": "2026-12-18T18:48:28Z",
+      "k6_codigo": 99,
+      "peticiones": 30,
+      "tasa_error": 1,
+      "p95_ms": 893.2280903499999,
+      "max_ms": 898.538315,
+      "mem_core_max_mib": 656,
+      "mem_documentos_max_mib": 598,
+      "jvm_documentos_max_mib": 404
+    },
+    {
+      "replicas_documentos": 2,
+      "simultaneas": 5,
+      "inicio": "2026-12-18T18:49:25Z",
+      "fin": "2026-12-18T18:49:35Z",
+      "k6_codigo": 99,
+      "peticiones": 30,
+      "tasa_error": 0,
+      "p95_ms": 5631.587032199996,
+      "max_ms": 6196.932023,
+      "mem_core_max_mib": 604,
+      "mem_documentos_max_mib": 600,
+      "jvm_documentos_max_mib": 459
+    },
+    {
+      "replicas_documentos": 2,
+      "simultaneas": 10,
+      "inicio": "2026-12-18T18:49:55Z",
+      "fin": "2026-12-18T18:50:01Z",
+      "k6_codigo": 99,
+      "peticiones": 48,
+      "tasa_error": 0.25,
+      "p95_ms": 1991.9136824999998,
+      "max_ms": 2075.225723,
+      "mem_core_max_mib": 604,
+      "mem_documentos_max_mib": 600,
+      "jvm_documentos_max_mib": 459
+    }
+  ],
+  "reinicios": [
+    {
+      "pod": "core-56446c87bc-j6bmz",
+      "reinicios": 0,
+      "ultimo": null
+    },
+    {
+      "pod": "core-56446c87bc-nx84r",
+      "reinicios": 1,
+      "ultimo": "OOMKilled"
+    },
+    {
+      "pod": "core-56446c87bc-txbjj",
+      "reinicios": 0,
+      "ultimo": null
+    },
+    {
+      "pod": "core-56446c87bc-v69cz",
+      "reinicios": 0,
+      "ultimo": null
+    },
+    {
+      "pod": "documentos-fb99bdd75-4zkmp",
+      "reinicios": 2,
+      "ultimo": "OOMKilled"
+    },
+    {
+      "pod": "documentos-fb99bdd75-brv7n",
+      "reinicios": 1,
+      "ultimo": "OOMKilled"
+    }
+  ]
+}

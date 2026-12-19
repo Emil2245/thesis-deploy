@@ -1,0 +1,133 @@
+# Todo cerrado, entrada y salida; después, solo los caminos que el sistema usa.
+# La salida DNS y la entrada desde el ingress controller dependen de la plataforma y van en
+# cada overlay.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: todo-cerrado
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: postgres}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: core}
+      ports:
+        - {port: 5432, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rustfs
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: rustfs}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: core}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: documentos}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: rustfs-init}
+      ports:
+        - {port: 9000, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rustfs-init
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: rustfs-init}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: rustfs}
+      ports:
+        - {port: 9000, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prometheus
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: prometheus}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: core}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: documentos}
+      ports:
+        - {port: 9000, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: core
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: core}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: prometheus}
+      ports:
+        - {port: 9000, protocol: TCP}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: postgres}
+      ports:
+        - {port: 5432, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: rustfs}
+      ports:
+        - {port: 9000, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: documentos}
+      ports:
+        - {port: 8081, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: documentos
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: documentos}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: core}
+      ports:
+        - {port: 8081, protocol: TCP}
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: prometheus}
+      ports:
+        - {port: 9000, protocol: TCP}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: rustfs}
+      ports:
+        - {port: 9000, protocol: TCP}

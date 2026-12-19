@@ -1,0 +1,50 @@
+{
+  "peticiones": 21523,
+  "peticiones_por_s_total": 50.91,
+  "tasa_error": 0,
+  "fallos": 0,
+  "p95_ms": 11.0,
+  "p99_ms": 51.3,
+  "max_ms": 886.2,
+  "vus_max": 20,
+  "umbrales_cumplidos": {
+    "http_req_duration{scenario:carga} p(95)<2000": true,
+    "http_req_failed{scenario:carga} rate<0.01": true,
+    "checks{scenario:carga} rate>0.99": true
+  },
+  "inicio_carga": "2026-12-18T19:18:45.200Z",
+  "eventos": [
+    {
+      "evento": "rollout-core",
+      "inicio": "2026-12-18T19:19:46Z",
+      "listo": "2026-12-18T19:20:13Z",
+      "s_hasta_listo": 27,
+      "fallos": 0,
+      "s_primer_fallo": null,
+      "s_ultimo_fallo": null,
+      "por_codigo": {}
+    },
+    {
+      "evento": "rollout-documentos",
+      "inicio": "2026-12-18T19:20:58Z",
+      "listo": "2026-12-18T19:21:03Z",
+      "s_hasta_listo": 5,
+      "fallos": 0,
+      "s_primer_fallo": null,
+      "s_ultimo_fallo": null,
+      "por_codigo": {}
+    },
+    {
+      "evento": "fin-de-eventos",
+      "inicio": "2026-12-18T19:21:48Z",
+      "listo": "",
+      "s_hasta_listo": null,
+      "fallos": 0,
+      "s_primer_fallo": null,
+      "s_ultimo_fallo": null,
+      "por_codigo": {}
+    }
+  ],
+  "fallos_antes_del_primer_evento": 0,
+  "fallos_por_codigo": {}
+}

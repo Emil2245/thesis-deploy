@@ -1,0 +1,45 @@
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration{scenario:carga}
+    ✓ 'p(95)<2000' p(95)=1.62s
+
+    http_req_failed{scenario:carga}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 31      7.654486/s
+    checks_succeeded...: 100.00% 31 out of 31
+    checks_failed......: 0.00%   0 out of 31
+
+    ✓ login 200
+    ✓ exportar apus pdf 200
+    ✓ descarga 200
+    ✓ exportar apus xlsx 200
+
+    HTTP
+    http_req_duration..............: avg=617.86ms min=9.56ms   med=122.02ms p(90)=1.61s p(95)=1.62s p(99)=1.64s max=1.65s
+      { expected_response:true }...: avg=617.86ms min=9.56ms   med=122.02ms p(90)=1.61s p(95)=1.62s p(99)=1.64s max=1.65s
+      { scenario:carga }...........: avg=634.39ms min=9.56ms   med=357.25ms p(90)=1.61s p(95)=1.62s p(99)=1.64s max=1.65s
+    http_req_failed................: 0.00% 0 out of 31
+      { scenario:carga }...........: 0.00% 0 out of 30
+    http_reqs......................: 31    7.654486/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.26s    min=697.72ms med=1.17s    p(90)=1.64s p(95)=1.65s p(99)=1.66s max=1.66s
+    iterations.....................: 15    3.703783/s
+    vus............................: 2     min=2       max=5
+    vus_max........................: 5     min=5       max=5
+
+    NETWORK
+    data_received..................: 11 MB 2.7 MB/s
+    data_sent......................: 16 kB 4.0 kB/s
+
+
+

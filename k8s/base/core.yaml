@@ -1,0 +1,170 @@
+# Core: API de la aplicación. La API escucha en 8080; salud y métricas, en el puerto de gestión 9000,
+# que no se publica. Las migraciones de Flyway las aplica la primera réplica que toma el bloqueo
+# de la base; las demás esperan y no repiten nada.
+apiVersion: v1
+kind: Service
+metadata:
+  name: core
+  labels:
+    app.kubernetes.io/name: core
+spec:
+  selector:
+    app.kubernetes.io/name: core
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+    - {name: management, port: 9000, targetPort: management}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core
+  labels:
+    app.kubernetes.io/name: core
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: core
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: core
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: core
+      initContainers:
+        # Sin esto, si la base aún no acepta conexiones, Flyway falla y el pod se reinicia.
+        - name: esperar-postgres
+          image: propuestas/core
+          imagePullPolicy: IfNotPresent
+          command:
+            - bash
+            - -c
+            - until (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null; do echo "esperando postgres:5432"; sleep 2; done
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: core
+          image: propuestas/core
+          imagePullPolicy: IfNotPresent
+          lifecycle:
+            preStop:
+              # Da tiempo a que el ingress deje de enviarle peticiones antes de cerrar.
+              exec: {command: [sleep, "10"]}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: management, containerPort: 9000}
+          env:
+            - {name: DB_URL, value: "jdbc:postgresql://postgres:5432/propuestas"}
+            - {name: DB_USER, value: propuestas}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: core, key: DB_PASSWORD}}
+            - {name: JWT_PRIVATE_KEY_LOCATION, value: "file:/etc/propuestas/claves/privateKey.pem"}
+            - {name: JWT_PUBLIC_KEY_LOCATION, value: "file:/etc/propuestas/claves/publicKey.pem"}
+            - {name: DOCUMENTOS_BASE_URL, value: "http://documentos:8081"}
+            - {name: DOCUMENTOS_ALLOWED_HTTP_HOSTS, value: documentos}
+            - {name: DOCUMENTOS_SERVICE_SIGNING_KEY_LOCATION, value: "file:/etc/propuestas/claves/service-privateKey.pem"}
+            - {name: CORE_STORAGE_BUCKET, value: propuestas-documentos}
+            - {name: QUARKUS_S3_ENDPOINT_OVERRIDE, value: "http://rustfs:9000"}
+            - {name: QUARKUS_S3_AWS_REGION, value: us-east-1}
+            - {name: QUARKUS_S3_PATH_STYLE_ACCESS, value: "true"}
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom: {secretKeyRef: {name: core, key: AWS_ACCESS_KEY_ID}}
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: core, key: AWS_SECRET_ACCESS_KEY}}
+            - name: SEED_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: core, key: SEED_ADMIN_PASSWORD}}
+            - name: SEED_JOHN_PASSWORD
+              valueFrom: {secretKeyRef: {name: core, key: SEED_JOHN_PASSWORD}}
+            - name: SEED_ANA_PASSWORD
+              valueFrom: {secretKeyRef: {name: core, key: SEED_ANA_PASSWORD}}
+          startupProbe:
+            httpGet: {path: /q/health/started, port: management}
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /q/health/live, port: management}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /q/health/ready, port: management}
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 250m, memory: 384Mi}
+            limits: {memory: 768Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+          volumeMounts:
+            - {name: claves, mountPath: /etc/propuestas/claves, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        # Solo los archivos de claves; el resto del Secret entra por variables sueltas.
+        - name: claves
+          secret:
+            secretName: core
+            defaultMode: 0440
+            items:
+              - {key: privateKey.pem, path: privateKey.pem}
+              - {key: publicKey.pem, path: publicKey.pem}
+              - {key: service-privateKey.pem, path: service-privateKey.pem}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: core
+  labels:
+    app.kubernetes.io/name: core
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: core}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 60}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 120
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: core
+  labels:
+    app.kubernetes.io/name: core
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: core

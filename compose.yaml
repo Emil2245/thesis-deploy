@@ -1,0 +1,198 @@
+# Reserva sin Kubernetes: la misma aplicación que k3d (Core, Documentos, web, PostgreSQL, RustFS y
+# Mailpit) con Docker Compose, en una red propia. Solo se publica en 127.0.0.1:
+#   http://localhost:18080   aplicación (/api y /q a Core, / a la web)
+#   http://localhost:18025   Mailpit
+# Las claves se generan en un contenedor y viven solo en el volumen «claves». Arranque y parada en
+# el README. Las imágenes propias son las del commit de los submódulos; si no existen, se construyen
+# desde apps/ (o con scripts/imagenes.sh). Otras: ETIQUETA_BACKEND=... ETIQUETA_WEB=...
+name: propuestas-reserva
+
+# Como en k3d: usuario sin privilegios (arbitrario donde la imagen lo permite, con grupo 0), raíz
+# de solo lectura y sin capacidades.
+x-seguro: &seguro
+  user: "1000730000:0"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  networks: [propuestas]
+  restart: unless-stopped
+
+services:
+  claves:
+    <<: *seguro
+    image: quay.io/sclorg/postgresql-18-c9s@sha256:99677aa31b35f1285538931f165308f8f39989dbbc3e2341852f9ba7d7c2cc9b
+    restart: "no"
+    entrypoint: [bash, /compose/claves.sh]
+    command: []
+    environment:
+      HOME: /tmp
+      # Este directorio de la imagen es del grupo 0 con escritura: Docker copia esos permisos al
+      # volumen nuevo y así un usuario arbitrario puede escribir en él.
+      CLAVES_DIR: /var/lib/pgsql/data
+    tmpfs: [/tmp]
+    volumes:
+      - {type: volume, source: claves, target: /var/lib/pgsql/data}
+      - {type: bind, source: ./compose/claves.sh, target: /compose/claves.sh, read_only: true}
+
+  postgres:
+    <<: *seguro
+    image: quay.io/sclorg/postgresql-18-c9s@sha256:99677aa31b35f1285538931f165308f8f39989dbbc3e2341852f9ba7d7c2cc9b
+    depends_on:
+      claves: {condition: service_completed_successfully}
+    entrypoint: [bash, -c, "set -a; . /claves/env; set +a; exec container-entrypoint run-postgresql"]
+    command: []
+    environment:
+      POSTGRESQL_USER: propuestas
+      POSTGRESQL_DATABASE: propuestas
+      POSTGRESQL_LOG_DESTINATION: /dev/stderr
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD, bash, -c, "set -a; . /claves/env; /usr/libexec/check-container"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+    tmpfs: [/var/lib/pgsql, /var/run/postgresql, /tmp]
+    volumes:
+      - {type: volume, source: postgres, target: /var/lib/pgsql/data}
+      - {type: volume, source: claves, target: /claves, read_only: true, volume: {subpath: postgres}}
+
+  rustfs:
+    <<: *seguro
+    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    # Su /data solo admite a su usuario (10001); el grupo 0 le deja leer sus claves.
+    user: "10001:0"
+    depends_on:
+      claves: {condition: service_completed_successfully}
+    command: [/data]
+    environment:
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_CHECK_UPDATES: "false"
+      RUSTFS_OBS_LOG_DIRECTORY: ""
+      RUSTFS_ACCESS_KEY_FILE: /claves/access_key
+      RUSTFS_SECRET_KEY_FILE: /claves/secret_key
+    healthcheck:
+      test: [CMD, curl, -sf, http://127.0.0.1:9000/health/ready]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+    tmpfs: [/tmp]
+    volumes:
+      - {type: volume, source: rustfs, target: /data}
+      - {type: volume, source: claves, target: /claves, read_only: true, volume: {subpath: rustfs}}
+
+  # Bucket, cuentas de Core y Documentos, políticas y vencimiento a 1 día: lo mismo que el Job de k3d.
+  rustfs-init:
+    <<: *seguro
+    image: rustfs/rc@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+    restart: on-failure:3
+    depends_on:
+      rustfs: {condition: service_healthy}
+    entrypoint: [sh, -c, "set -a; . /claves/env; set +a; exec sh /init/init.sh"]
+    environment:
+      HOME: /tmp
+    tmpfs: [/tmp]
+    volumes:
+      - {type: bind, source: ./k8s/base/rustfs-init, target: /init, read_only: true}
+      - {type: volume, source: claves, target: /claves, read_only: true, volume: {subpath: rustfs-init}}
+
+  mailpit:
+    <<: *seguro
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    command: [--disable-version-check]
+    tmpfs: [/tmp]
+    ports:
+      - 127.0.0.1:18025:8025
+
+  documentos:
+    <<: *seguro
+    image: propuestas/documentos:${ETIQUETA_BACKEND:-3ef5ae8}
+    build:
+      context: apps/backend
+      dockerfile: documentos/src/main/docker/Dockerfile
+    depends_on:
+      rustfs-init: {condition: service_completed_successfully}
+    entrypoint: [bash, -c, "set -a; . /etc/propuestas/claves/env; set +a; exec /opt/jboss/container/java/run/run-java.sh"]
+    environment:
+      MP_JWT_VERIFY_PUBLICKEY_LOCATION: file:/etc/propuestas/claves/service-publicKey.pem
+      DOCUMENTOS_STORAGE_BUCKET: propuestas-documentos
+      QUARKUS_S3_ENDPOINT_OVERRIDE: http://rustfs:9000
+      QUARKUS_S3_AWS_REGION: us-east-1
+      QUARKUS_S3_PATH_STYLE_ACCESS: "true"
+    mem_limit: 768m
+    healthcheck:
+      test: [CMD, curl, -sf, http://127.0.0.1:9000/q/health/ready]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+    tmpfs: [/tmp]
+    volumes:
+      - {type: volume, source: claves, target: /etc/propuestas/claves, read_only: true, volume: {subpath: documentos}}
+
+  core:
+    <<: *seguro
+    image: propuestas/core:${ETIQUETA_BACKEND:-3ef5ae8}
+    build:
+      context: apps/backend
+      dockerfile: core/src/main/docker/Dockerfile
+    depends_on:
+      postgres: {condition: service_healthy}
+      rustfs-init: {condition: service_completed_successfully}
+      documentos: {condition: service_started}
+      mailpit: {condition: service_started}
+    entrypoint: [bash, -c, "set -a; . /etc/propuestas/claves/env; set +a; exec /opt/jboss/container/java/run/run-java.sh"]
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/propuestas
+      DB_USER: propuestas
+      JWT_PRIVATE_KEY_LOCATION: file:/etc/propuestas/claves/privateKey.pem
+      JWT_PUBLIC_KEY_LOCATION: file:/etc/propuestas/claves/publicKey.pem
+      DOCUMENTOS_BASE_URL: http://documentos:8081
+      DOCUMENTOS_ALLOWED_HTTP_HOSTS: documentos
+      DOCUMENTOS_SERVICE_SIGNING_KEY_LOCATION: file:/etc/propuestas/claves/service-privateKey.pem
+      CORE_STORAGE_BUCKET: propuestas-documentos
+      QUARKUS_S3_ENDPOINT_OVERRIDE: http://rustfs:9000
+      QUARKUS_S3_AWS_REGION: us-east-1
+      QUARKUS_S3_PATH_STYLE_ACCESS: "true"
+      APP_FRONTEND_BASE_URL: http://localhost:18080
+      CORS_ORIGINS: http://localhost:18080
+      MAIL_MODE: smtp
+      QUARKUS_MAILER_HOST: mailpit
+      QUARKUS_MAILER_PORT: "1025"
+      QUARKUS_MAILER_FROM: no-responder@propuestas.localhost
+      QUARKUS_MAILER_MOCK: "false"
+    mem_limit: 768m
+    stop_grace_period: 40s
+    healthcheck:
+      test: [CMD, curl, -sf, http://127.0.0.1:9000/q/health/ready]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+    tmpfs: [/tmp]
+    volumes:
+      - {type: volume, source: claves, target: /etc/propuestas/claves, read_only: true, volume: {subpath: core}}
+
+  web:
+    <<: *seguro
+    image: propuestas/web:${ETIQUETA_WEB:-54c831a}
+    build:
+      context: apps/frontend
+    depends_on:
+      core: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, curl, -sf, http://127.0.0.1:8080/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    tmpfs: [/tmp, /var/cache/nginx]
+    volumes:
+      - {type: bind, source: ./compose/entrada.conf, target: /etc/nginx/conf.d/entrada.conf, read_only: true}
+    ports:
+      - 127.0.0.1:18080:8088
+
+networks:
+  propuestas: {}
+
+volumes:
+  claves: {}
+  postgres: {}
+  rustfs: {}

@@ -1,0 +1,201 @@
+{
+    "metrics": {
+        "http_req_connecting": {
+            "p(99)": 0.25241723000000005,
+            "max": 0.26201,
+            "avg": 0.052795970588235305,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0.216138,
+            "p(95)": 0.22580725
+        },
+        "data_sent": {
+            "count": 27955,
+            "rate": 940.598290698239
+        },
+        "vus": {
+            "value": 5,
+            "min": 5,
+            "max": 10
+        },
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "http_req_blocked": {
+            "p(90)": 0.7873962,
+            "p(95)": 0.8685640499999998,
+            "p(99)": 0.9786039800000002,
+            "max": 1.009226,
+            "avg": 0.17635885294117642,
+            "min": 0.003261,
+            "med": 0.006561
+        },
+        "http_req_receiving": {
+            "med": 0.099304,
+            "p(90)": 0.43022699999999997,
+            "p(95)": 3.7899996999999974,
+            "p(99)": 4.982225730000001,
+            "max": 5.171982,
+            "avg": 0.5008053823529413,
+            "min": 0.02616
+        },
+        "http_req_waiting": {
+            "max": 16231.760434,
+            "avg": 7525.751179676472,
+            "min": 249.101462,
+            "med": 7492.687979,
+            "p(90)": 14629.747003999999,
+            "p(95)": 16088.12019625,
+            "p(99)": 16197.69280909
+        },
+        "checks{scenario:carga}": {
+            "passes": 6,
+            "fails": 27,
+            "thresholds": {
+                "rate>0.99": true
+            },
+            "value": 0.18181818181818182
+        },
+        "checks": {
+            "passes": 7,
+            "fails": 27,
+            "value": 0.20588235294117646
+        },
+        "http_req_tls_handshaking": {
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "avg": 0,
+            "min": 0
+        },
+        "http_req_sending": {
+            "max": 0.813382,
+            "avg": 0.0982725,
+            "min": 0.012835,
+            "med": 0.0264295,
+            "p(90)": 0.1337412,
+            "p(95)": 0.6257376999999998,
+            "p(99)": 0.7700784100000002
+        },
+        "http_req_duration{scenario:carga}": {
+            "max": 16231.928021,
+            "avg": 7746.868227848485,
+            "min": 488.712879,
+            "med": 7667.405171,
+            "p(90)": 14839.191212000002,
+            "p(95)": 16091.420651,
+            "p(99)": 16198.874189959999,
+            "thresholds": {
+                "p(95)<2000": true
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "med": 630.436603,
+            "p(90)": 6672.518993000001,
+            "p(95)": 6978.373444999999,
+            "p(99)": 7223.057006599999,
+            "max": 7284.227897,
+            "avg": 3111.5468212857145,
+            "min": 249.257238
+        },
+        "iteration_duration": {
+            "avg": 8522.539322333336,
+            "min": 4194.468106,
+            "med": 8426.1558255,
+            "p(90)": 15339.348391000001,
+            "p(95)": 16101.1772218,
+            "p(99)": 16202.47206784,
+            "max": 16232.456329
+        },
+        "http_req_failed": {
+            "fails": 7,
+            "passes": 27,
+            "value": 0.7941176470588235
+        },
+        "http_req_duration": {
+            "p(90)": 14629.856898999999,
+            "p(95)": 16088.319472,
+            "p(99)": 16197.84125774,
+            "max": 16231.928021,
+            "avg": 7526.3502575588245,
+            "min": 249.257238,
+            "med": 7492.8091415
+        },
+        "fallos": {
+            "count": 27,
+            "rate": 0.9084655284869416
+        },
+        "data_received": {
+            "count": 2803445,
+            "rate": 94327.15346329904
+        },
+        "http_req_failed{scenario:carga}": {
+            "passes": 27,
+            "fails": 6,
+            "thresholds": {
+                "rate<0.01": true
+            },
+            "value": 0.8181818181818182
+        },
+        "iterations": {
+            "count": 30,
+            "rate": 1.0094061427632686
+        },
+        "http_reqs": {
+            "rate": 1.1439936284650376,
+            "count": 34
+        }
+    },
+    "setup_data": {
+        "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJodHRwczovL3Byb3B1ZXN0YXMtYXBpLmxvY2FsIiwidXBuIjoiam9obkB1Y2UuZWR1LmVjIiwiZ3JvdXBzIjpbIlVTVUFSSU8iXSwiaWF0IjoxNzk3NjIwMDk4LCJleHAiOjE3OTc2MjM2OTgsImp0aSI6IjU1ODQ2ZTI5LWFhYzMtNGIxNC05Nzc5LTAyNWYxMDJmMjU2ZCJ9.O2fohZYTeRst2NYaUkXtajjnxtkRKSHLRzmeEBftr3zdqjRHej4SmMFqtNd37qiTvS3zLRt_OcqREuRNAfGATFFm1-8crZU5tIQbVoRzwcitFIEfU9yRwhnLvFeGP4fgA6FpQ0bq2acR3djG11m7fdoaidwdZKiPYUddHz4VQtVjSWEfxY0ZXSMKSfwnwRh87qBZRrefUDJL5ZSe_2BcM7EqDTBZ43glGfkGBb-tJPCi0k6MsjPmBp5dcYTS-HLWft6iFsNppYII2ukQpSm8JaTXi8dNI_e3hBT0JIdWacGBfNP0IqbROVzvMZlA_WP07t5ctbrUeI4DS5KTk0ZPqg"
+    },
+    "root_group": {
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "setup": {
+                "name": "setup",
+                "path": "::setup",
+                "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+                "groups": {},
+                "checks": {
+                    "login 200": {
+                        "name": "login 200",
+                        "path": "::setup::login 200",
+                        "id": "647055af8ffe21e58084ae4b140cdda0",
+                        "passes": 1,
+                        "fails": 0
+                    }
+                }
+            }
+        },
+        "checks": {
+            "exportar apus pdf 200": {
+                "name": "exportar apus pdf 200",
+                "path": "::exportar apus pdf 200",
+                "id": "cfca5d5a7ed11527cc38125f9395ec89",
+                "passes": 3,
+                "fails": 12
+            },
+            "exportar apus xlsx 200": {
+                "name": "exportar apus xlsx 200",
+                "path": "::exportar apus xlsx 200",
+                "id": "98c25ff4977aac47eaeb2774e4f206bb",
+                "passes": 0,
+                "fails": 15
+            },
+            "descarga 200": {
+                "fails": 0,
+                "name": "descarga 200",
+                "path": "::descarga 200",
+                "id": "60ee6795a2d391e63a87ced75e0ec8de",
+                "passes": 3
+            }
+        },
+        "name": "",
+        "path": ""
+    }
+}

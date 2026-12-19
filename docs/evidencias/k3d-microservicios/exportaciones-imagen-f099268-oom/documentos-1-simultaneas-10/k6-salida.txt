@@ -1,0 +1,80 @@
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.665Z exportar apus pdf 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.666Z exportar apus xlsx 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.666Z exportar apus pdf 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.667Z exportar apus xlsx 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.666Z exportar apus xlsx 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.669Z exportar apus xlsx 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.672Z exportar apus pdf 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.675Z exportar apus pdf 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.970Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.970Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.972Z exportar apus xlsx 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.973Z exportar apus pdf 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.983Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.994Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.994Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.994Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.995Z exportar apus xlsx 502 1502" source=console
+time="2026-12-18T13:48:25-05:00" level=warning msg="FALLO 2026-12-18T18:48:25.996Z exportar apus pdf 502 1502" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.030Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.055Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.201Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.367Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.416Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.426Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.426Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.443Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.485Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.568Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.587Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:48:26-05:00" level=warning msg="FALLO 2026-12-18T18:48:26.620Z exportar apus xlsx 503 1503" source=console
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✗ 'rate>0.99' rate=0.00%
+
+    http_req_duration{scenario:carga}
+    ✓ 'p(95)<2000' p(95)=893.22ms
+
+    http_req_failed{scenario:carga}
+    ✗ 'rate<0.01' rate=100.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 31     18.661767/s
+    checks_succeeded...: 3.22%  1 out of 31
+    checks_failed......: 96.77% 30 out of 31
+
+    ✓ login 200
+    ✗ exportar apus pdf 200
+      ↳  0% — ✓ 0 / ✗ 15
+    ✗ exportar apus xlsx 200
+      ↳  0% — ✓ 0 / ✗ 15
+
+    CUSTOM
+    fallos.........................: 30      18.059774/s
+
+    HTTP
+    http_req_duration..............: avg=384.38ms min=748.47µs med=387.25ms p(90)=874.67ms p(95)=892.67ms p(99)=898.44ms max=898.53ms
+      { expected_response:true }...: avg=133.22ms min=133.22ms med=133.22ms p(90)=133.22ms p(95)=133.22ms p(99)=133.22ms max=133.22ms
+      { scenario:carga }...........: avg=392.75ms min=748.47µs med=387.46ms p(90)=875.91ms p(95)=893.22ms p(99)=898.44ms max=898.53ms
+    http_req_failed................: 96.77%  30 out of 31
+      { scenario:carga }...........: 100.00% 30 out of 30
+    http_reqs......................: 31      18.661767/s
+
+    EXECUTION
+    iteration_duration.............: avg=393.68ms min=954.93µs med=387.94ms p(90)=877.4ms  p(95)=894.39ms p(99)=899.63ms max=899.76ms
+    iterations.....................: 30      18.059774/s
+    vus............................: 9       min=9        max=9 
+    vus_max........................: 10      min=10       max=10
+
+    NETWORK
+    data_received..................: 6.7 kB  4.0 kB/s
+    data_sent......................: 28 kB   17 kB/s
+
+
+
+time="2026-12-18T13:48:26-05:00" level=error msg="thresholds on metrics 'checks{scenario:carga}, http_req_failed{scenario:carga}' have been crossed"

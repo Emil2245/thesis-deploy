@@ -1,0 +1,63 @@
+time="2026-12-18T13:49:57-05:00" level=warning msg="FALLO 2026-12-18T18:49:57.928Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:49:58-05:00" level=warning msg="FALLO 2026-12-18T18:49:58.652Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:49:58-05:00" level=warning msg="FALLO 2026-12-18T18:49:58.653Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:49:59-05:00" level=warning msg="FALLO 2026-12-18T18:49:59.095Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:49:59-05:00" level=warning msg="FALLO 2026-12-18T18:49:59.143Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:49:59-05:00" level=warning msg="FALLO 2026-12-18T18:49:59.150Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:49:59-05:00" level=warning msg="FALLO 2026-12-18T18:49:59.159Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:49:59-05:00" level=warning msg="FALLO 2026-12-18T18:49:59.191Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:49:59-05:00" level=warning msg="FALLO 2026-12-18T18:49:59.267Z exportar apus pdf 503 1503" source=console
+time="2026-12-18T13:49:59-05:00" level=warning msg="FALLO 2026-12-18T18:49:59.267Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:49:59-05:00" level=warning msg="FALLO 2026-12-18T18:49:59.314Z exportar apus xlsx 503 1503" source=console
+time="2026-12-18T13:49:59-05:00" level=warning msg="FALLO 2026-12-18T18:49:59.314Z exportar apus pdf 503 1503" source=console
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✗ 'rate>0.99' rate=75.00%
+
+    http_req_duration{scenario:carga}
+    ✓ 'p(95)<2000' p(95)=1.99s
+
+    http_req_failed{scenario:carga}
+    ✗ 'rate<0.01' rate=25.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 49     11.574524/s
+    checks_succeeded...: 75.51% 37 out of 49
+    checks_failed......: 24.48% 12 out of 49
+
+    ✓ login 200
+    ✗ exportar apus pdf 200
+      ↳  60% — ✓ 9 / ✗ 6
+    ✓ descarga 200
+    ✗ exportar apus xlsx 200
+      ↳  60% — ✓ 9 / ✗ 6
+
+    CUSTOM
+    fallos.........................: 12     2.834577/s
+
+    HTTP
+    http_req_duration..............: avg=821.18ms min=18.47ms med=652.79ms p(90)=1.88s p(95)=1.98s p(99)=2.07s max=2.07s
+      { expected_response:true }...: avg=824.93ms min=18.47ms med=109.5ms  p(90)=1.91s p(95)=2.04s p(99)=2.07s max=2.07s
+      { scenario:carga }...........: avg=836.6ms  min=18.47ms med=657.5ms  p(90)=1.88s p(95)=1.99s p(99)=2.07s max=2.07s
+    http_req_failed................: 24.48% 12 out of 49
+      { scenario:carga }...........: 25.00% 12 out of 48
+    http_reqs......................: 49     11.574524/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.33s    min=356.3ms med=1.4s     p(90)=1.99s p(95)=2.09s p(99)=2.12s max=2.12s
+    iterations.....................: 30     7.086443/s
+    vus............................: 9      min=9        max=10
+    vus_max........................: 10     min=10       max=10
+
+    NETWORK
+    data_received..................: 13 MB  3.1 MB/s
+    data_sent......................: 30 kB  7.1 kB/s
+
+
+
+time="2026-12-18T13:49:59-05:00" level=error msg="thresholds on metrics 'checks{scenario:carga}, http_req_failed{scenario:carga}' have been crossed"

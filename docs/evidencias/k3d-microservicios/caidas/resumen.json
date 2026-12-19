@@ -1,0 +1,67 @@
+{
+  "peticiones": 21638,
+  "peticiones_por_s_total": 51.28,
+  "tasa_error": 0.0011553748035862835,
+  "fallos": 25,
+  "p95_ms": 9.5,
+  "p99_ms": 45.7,
+  "max_ms": 1224.6,
+  "vus_max": 20,
+  "umbrales_cumplidos": {
+    "http_req_failed{scenario:carga} rate<0.01": true,
+    "checks{scenario:carga} rate>0.99": true,
+    "http_req_duration{scenario:carga} p(95)<2000": true
+  },
+  "inicio_carga": "2026-12-18T19:11:37.565Z",
+  "eventos": [
+    {
+      "evento": "borrar-pod-core",
+      "inicio": "2026-12-18T19:12:37Z",
+      "listo": "2026-12-18T19:12:44Z",
+      "s_hasta_listo": 7,
+      "fallos": 0,
+      "s_primer_fallo": null,
+      "s_ultimo_fallo": null,
+      "por_codigo": {}
+    },
+    {
+      "evento": "borrar-pod-documentos",
+      "inicio": "2026-12-18T19:13:29Z",
+      "listo": "2026-12-18T19:13:35Z",
+      "s_hasta_listo": 6,
+      "fallos": 5,
+      "s_primer_fallo": 1.0,
+      "s_ultimo_fallo": 5.4,
+      "por_codigo": {
+        "exportar 503": 5
+      }
+    },
+    {
+      "evento": "borrar-pod-web",
+      "inicio": "2026-12-18T19:14:20Z",
+      "listo": "2026-12-18T19:14:22Z",
+      "s_hasta_listo": 2,
+      "fallos": 20,
+      "s_primer_fallo": 0.9,
+      "s_ultimo_fallo": 2.8,
+      "por_codigo": {
+        "web 503": 20
+      }
+    },
+    {
+      "evento": "fin-de-eventos",
+      "inicio": "2026-12-18T19:15:07Z",
+      "listo": "",
+      "s_hasta_listo": null,
+      "fallos": 0,
+      "s_primer_fallo": null,
+      "s_ultimo_fallo": null,
+      "por_codigo": {}
+    }
+  ],
+  "fallos_antes_del_primer_evento": 0,
+  "fallos_por_codigo": {
+    "exportar 503": 5,
+    "web 503": 20
+  }
+}

@@ -1,5 +1,0 @@
-*.tfstate*
-.terraform/
-*.tfvars
-!*.tfvars.example
-crash.log

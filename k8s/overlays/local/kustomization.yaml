@@ -1,0 +1,46 @@
+# k3d en el equipo de desarrollo.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: propuestas
+resources:
+  - ../../base
+  - namespace.yaml
+  - mailpit.yaml
+  - networkpolicies.yaml
+components:
+  # Etiquetas de las imágenes propias; las escribe scripts/imagenes.sh.
+  - imagenes
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: propuestas
+    includeTemplates: true
+patches:
+  - path: core.yaml
+  - path: ingress.yaml
+  # En la laptop Core escala hasta 4 réplicas (decisión del 2026-12-18); la base conserva 2–6 para
+  # OpenShift.
+  - target: {kind: HorizontalPodAutoscaler, name: core}
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 4
+  - target: {kind: Ingress, name: propuestas}
+    patch: |-
+      - op: add
+        path: /spec/rules/0/host
+        value: propuestas.localhost
+  # OpenShift asigna a cada namespace un UID arbitrario con grupo 0. Aquí se imita en todos los pods.
+  - target:
+      kind: (Deployment|StatefulSet|Job)
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: todos
+      spec:
+        template:
+          spec:
+            securityContext:
+              runAsUser: 1000730000
+              runAsGroup: 0
+              fsGroup: 1000730000
