@@ -43,10 +43,9 @@ Los demás `tests/*.sh` y las pruebas de carga usan el contexto fijo `k3d-propue
 ## Problemas frecuentes
 
 **Una ruta de la web abierta directamente da 301 al puerto 8080 o 403** (por ejemplo `/plantillas`, que
-coincide con la carpeta estática `plantillas/`). Lo corrige `k8s/base/web/default.conf`, montado sobre el de la
-imagen. La corrección ya está en `main` de `thesis-front-react` (`2dab02c`); falta avanzar el submódulo
-`apps/frontend` (hoy en `54c831a`), publicar la imagen de la web y entonces borrar `k8s/base/web/default.conf` y
-su montaje.
+coincide con la carpeta estática `plantillas/`). Corregido en la imagen de la web desde `373cc73`
+(`thesis-front-react` `2dab02c`); el parche montado `k8s/base/web/default.conf` se retiró. Si reaparece, compruebe
+que el despliegue usa una etiqueta de `propuestas-web` igual o posterior.
 
 **El puerto 8090 está ocupado.** `cluster-up.sh` lo detecta y se detiene. Use otro libre, por ejemplo
 `PUERTO=18090 scripts/local-up.sh`; el 18080 lo usa la reserva Compose. Cambie también la dirección en

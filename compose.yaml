@@ -173,7 +173,7 @@ services:
 
   web:
     <<: *seguro
-    image: propuestas/web:${ETIQUETA_WEB:-54c831a}
+    image: propuestas/web:${ETIQUETA_WEB:-373cc73}
     build:
       context: apps/frontend
     depends_on:
