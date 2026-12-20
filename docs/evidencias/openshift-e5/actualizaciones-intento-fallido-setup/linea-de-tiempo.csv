@@ -1,0 +1,2 @@
+hora,t_s,cpu_hpa_pct,deseadas_hpa,replicas_core,listas_core,up_core_prometheus,listas_documentos,listas_web,mem_core_max_mib,mem_documentos_max_mib,mem_web_max_mib
+2026-12-20T08:04:23Z,3,24,2,2,2,2,1,1,528,241,7

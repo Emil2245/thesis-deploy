@@ -1,0 +1,61 @@
+time="2026-12-20T03:11:44-05:00" level=info msg="SETUP-FIN 2026-12-20T08:11:44.135Z apus=6 grande=true" source=console
+time="2026-12-20T03:13:33-05:00" level=warning msg="Request Failed" error="Get \"https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com/\": read tcp 192.168.100.8:41336->34.233.150.10:443: read: connection reset by peer"
+time="2026-12-20T03:13:33-05:00" level=warning msg="FALLO 2026-12-20T08:13:33.426Z web 0 1220" source=console
+time="2026-12-20T03:13:41-05:00" level=warning msg="Request Failed" error="read tcp 192.168.100.8:46296->23.22.195.53:443: read: connection reset by peer"
+time="2026-12-20T03:13:41-05:00" level=warning msg="FALLO 2026-12-20T08:13:41.553Z presupuesto 0 1220" source=console
+time="2026-12-20T03:14:13-05:00" level=warning msg="Request Failed" error="read tcp 192.168.100.8:38706->23.22.195.53:443: read: connection reset by peer"
+time="2026-12-20T03:14:13-05:00" level=warning msg="FALLO 2026-12-20T08:14:13.104Z presupuesto 0 1220" source=console
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✓ 'rate>0.99' rate=99.98%
+
+    http_req_duration{scenario:carga}
+    ✓ 'p(95)<2000' p(95)=286.77ms
+
+    http_req_failed{scenario:carga}
+    ✓ 'rate<0.01' rate=0.01%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 16537  38.453707/s
+    checks_succeeded...: 99.98% 16534 out of 16537
+    checks_failed......: 0.01%  3 out of 16537
+
+    ✓ login 200
+    ✗ web 200
+      ↳  99% — ✓ 3166 / ✗ 1
+    ✓ proyectos 200
+    ✗ presupuesto 200
+      ↳  99% — ✓ 3165 / ✗ 2
+    ✓ apus 200
+    ✓ apu 200
+    ✓ exportar 200
+    ✓ descarga 200
+
+    CUSTOM
+    fallos.........................: 3      0.006976/s
+
+    HTTP
+    http_req_duration..............: avg=123.23ms min=90.27ms med=97.41ms p(90)=216.08ms p(95)=286.77ms p(99)=295.41ms max=30.24s
+      { expected_response:true }...: avg=119.31ms min=90.27ms med=97.41ms p(90)=210.68ms p(95)=286.75ms p(99)=295.34ms max=2.51s 
+      { scenario:carga }...........: avg=123.28ms min=90.27ms med=97.39ms p(90)=220.61ms p(95)=286.77ms p(99)=295.39ms max=30.24s
+    http_req_failed................: 0.01%  3 out of 16598
+      { scenario:carga }...........: 0.01%  3 out of 16535
+    http_reqs......................: 16598  38.595551/s
+
+    EXECUTION
+    iteration_duration.............: avg=2.65s    min=1.47s   med=2.64s   p(90)=3.46s    p(95)=3.59s    p(99)=3.89s    max=33.64s
+    iterations.....................: 3167   7.364267/s
+    vus............................: 0      min=0          max=20
+    vus_max........................: 20     min=20         max=20
+
+    NETWORK
+    data_received..................: 188 MB 438 kB/s
+    data_sent......................: 14 MB  32 kB/s
+
+
+

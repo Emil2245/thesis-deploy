@@ -38,7 +38,18 @@ Con `oc` en sesión y el proyecto `<usuario>-dev` activo; las órdenes son las m
 | Prueba de punta a punta | `APP=https://<host> CONTEXTO="$(oc config current-context)" NAMESPACE="$(oc project -q)" tests/e2e-export.sh` |
 | Borrar todo | `oc delete -k k8s/overlays/openshift` y `oc delete secret,pvc -l app.kubernetes.io/part-of=propuestas` |
 
-Los demás `tests/*.sh` y las pruebas de carga usan el contexto fijo `k3d-propuestas`.
+Las pruebas de carga E5 (`tests/run-hpa.sh`, `tests/resiliencia.sh caidas|actualizaciones`,
+`tests/exportaciones.sh`) apuntan por omisión a k3d. Contra OpenShift, con las tres variables
+(y sin ningún clúster k3d corriendo en la laptop, para no falsear la latencia):
+
+```bash
+export CONTEXTO="$(oc config current-context)" NAMESPACE="$(oc project -q)" \
+  APP=https://propuestas-<usuario>-dev.apps.<dominio>
+scripts/openshift-up.sh && tests/run-hpa.sh docs/evidencias/openshift-e5/escalado
+```
+
+Mira `oc describe quota compute-deploy` antes de subir Documentos a 2 réplicas. Resultados en
+`docs/evidencias/openshift-e5/README.md`. Los demás `tests/*.sh` usan el contexto de k3d.
 
 ## Problemas frecuentes
 

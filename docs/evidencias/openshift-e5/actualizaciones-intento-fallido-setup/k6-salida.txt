@@ -1,0 +1,42 @@
+time="2026-12-20T03:04:26-05:00" level=warning msg="Request Failed" error="Put \"https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com/api/v1/apus/01a2927b-0668-78d7-a5b5-9ea2c6365fc5/especificacion-tecnica\": read tcp 192.168.100.8:47762->34.233.150.10:443: read: connection reset by peer"
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✓ 'rate>0.99' rate=0.00%
+
+    http_req_duration{scenario:carga}
+    ✓ 'p(95)<2000' p(95)=0s
+
+    http_req_failed{scenario:carga}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 1       0.289231/s
+    checks_succeeded...: 100.00% 1 out of 1
+    checks_failed......: 0.00%   0 out of 1
+
+    ✓ login 200
+
+    HTTP
+    http_req_duration..............: avg=131.2ms min=99.58ms med=113.42ms p(90)=199.41ms p(95)=244.01ms p(99)=304.28ms max=320.45ms
+      { expected_response:true }...: avg=122.6ms min=99.58ms med=112.96ms p(90)=126.68ms p(95)=212.98ms p(99)=240.77ms max=246.95ms
+      { scenario:carga }...........: avg=0s      min=0s      med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+    http_req_failed................: 4.34% 1 out of 23
+      { scenario:carga }...........: 0.00% 0 out of 0
+    http_reqs......................: 23    6.652324/s
+
+    EXECUTION
+    vus............................: 0     min=0       max=0 
+    vus_max........................: 20    min=20      max=20
+
+    NETWORK
+    data_received..................: 29 kB 8.4 kB/s
+    data_sent......................: 25 kB 7.1 kB/s
+
+
+
+time="2026-12-20T03:04:26-05:00" level=error msg="GoError: setup: especificación dio 0\n\tat go.k6.io/k6/v2/internal/js/modules/k6.(*K6).Fail-fm (native)\n\tat paso (file:///home/etverkade/orca/workspaces/deploy-e5/tests/load/common.js:73:32(16))\n\tat prepararProyecto (file:///home/etverkade/orca/workspaces/deploy-e5/tests/load/common.js:106:9(381))\n\tat setup (file:///home/etverkade/orca/workspaces/deploy-e5/tests/load/constant.js:18:50(3))\n" hint="script exception" source=stacktrace

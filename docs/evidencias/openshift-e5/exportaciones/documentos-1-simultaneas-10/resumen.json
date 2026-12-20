@@ -1,0 +1,14 @@
+{
+  "replicas_documentos": 1,
+  "simultaneas": 10,
+  "inicio": "2026-12-20T08:06:10Z",
+  "fin": "2026-12-20T08:06:48Z",
+  "k6_codigo": 99,
+  "peticiones": 58,
+  "tasa_error": 0.034482758620689655,
+  "p95_ms": 11819.473513099998,
+  "max_ms": 30336.674721,
+  "mem_core_max_mib": 569,
+  "mem_documentos_max_mib": 495,
+  "jvm_documentos_max_mib": 367
+}
