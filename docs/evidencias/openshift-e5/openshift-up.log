@@ -1,0 +1,65 @@
+Proyecto emil2245-dev; aplicación en https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com
+Los Secrets ya existen; no se tocan.
+job.batch "rustfs-init" deleted from emil2245-dev namespace
+configmap/prometheus-42dm9gd8f9 unchanged
+configmap/rustfs-init-hbk5c546df unchanged
+service/core unchanged
+service/core-metrics unchanged
+service/documentos unchanged
+service/documentos-metrics unchanged
+service/mailpit unchanged
+service/postgres unchanged
+service/prometheus unchanged
+service/rustfs unchanged
+service/web unchanged
+persistentvolumeclaim/rustfs-datos unchanged
+deployment.apps/core unchanged
+deployment.apps/documentos unchanged
+deployment.apps/mailpit unchanged
+deployment.apps/prometheus unchanged
+deployment.apps/rustfs unchanged
+deployment.apps/web unchanged
+statefulset.apps/postgres configured
+poddisruptionbudget.policy/core configured
+horizontalpodautoscaler.autoscaling/core unchanged
+job.batch/rustfs-init created
+networkpolicy.networking.k8s.io/core unchanged
+networkpolicy.networking.k8s.io/core-a-mailpit unchanged
+networkpolicy.networking.k8s.io/dns unchanged
+networkpolicy.networking.k8s.io/documentos unchanged
+networkpolicy.networking.k8s.io/ingress-controller unchanged
+networkpolicy.networking.k8s.io/mailpit unchanged
+networkpolicy.networking.k8s.io/postgres unchanged
+networkpolicy.networking.k8s.io/prometheus unchanged
+networkpolicy.networking.k8s.io/rustfs unchanged
+networkpolicy.networking.k8s.io/rustfs-init unchanged
+networkpolicy.networking.k8s.io/todo-cerrado unchanged
+route.route.openshift.io/core-api unchanged
+route.route.openshift.io/core-q unchanged
+route.route.openshift.io/web unchanged
+partitioned roll out complete: 1 new pods have been updated...
+deployment "rustfs" successfully rolled out
+deployment "prometheus" successfully rolled out
+deployment "mailpit" successfully rolled out
+deployment "documentos" successfully rolled out
+deployment "core" successfully rolled out
+deployment "web" successfully rolled out
+job.batch/rustfs-init condition met
+
+NAME                          READY   STATUS      RESTARTS   AGE     IP              NODE                          NOMINATED NODE   READINESS GATES
+core-84d67b5d96-h2knv         1/1     Running     0          7h55m   10.128.9.4      ip-10-0-61-215.ec2.internal   <none>           <none>
+core-84d67b5d96-qrp2m         1/1     Running     0          7h57m   10.129.19.144   ip-10-0-45-156.ec2.internal   <none>           <none>
+documentos-86ccbf46b-54xzn    1/1     Running     0          7h57m   10.129.19.145   ip-10-0-45-156.ec2.internal   <none>           <none>
+mailpit-8445696f59-dwdxn      1/1     Running     0          9h      10.128.8.77     ip-10-0-61-215.ec2.internal   <none>           <none>
+postgres-0                    1/1     Running     0          9h      10.129.19.46    ip-10-0-45-156.ec2.internal   <none>           <none>
+prometheus-76c578ffcc-9q5xj   1/1     Running     0          9h      10.129.19.44    ip-10-0-45-156.ec2.internal   <none>           <none>
+rustfs-6d6649967f-tddxc       1/1     Running     0          9h      10.129.19.45    ip-10-0-45-156.ec2.internal   <none>           <none>
+rustfs-init-kfpdr             0/1     Completed   0          9s      10.128.8.13     ip-10-0-61-215.ec2.internal   <none>           <none>
+web-cf58fccd4-p7j77           1/1     Running     0          7h57m   10.129.19.146   ip-10-0-45-156.ec2.internal   <none>           <none>
+
+Aplicación lista en https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com
+  Cuentas sembradas: admin@uce.edu.ec, john@uce.edu.ec y ana@gmail.com. Clave de admin:
+    oc get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo
+  Prometheus: oc port-forward svc/prometheus 29090:9090  y abrir http://localhost:29090/targets
+  Mailpit:    oc port-forward svc/mailpit 28025:8025     y abrir http://localhost:28025
+  El Sandbox apaga los pods a las 12 h: scripts/openshift-up.sh los vuelve a encender.

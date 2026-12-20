@@ -4,7 +4,7 @@
 # listas de Documentos y web, y memoria máxima de sus pods (kubectl top, MiB).
 #   tests/record-timeline.sh salida.csv http://127.0.0.1:<puerto de Prometheus>
 set -u
-K=(kubectl --context k3d-propuestas -n propuestas --request-timeout=8s)
+K=(kubectl --context "${CONTEXTO:-k3d-propuestas}" -n "${NAMESPACE:-propuestas}" --request-timeout=8s)
 out="$1" prom="$2"
 inicio=$SECONDS
 echo "hora,t_s,cpu_hpa_pct,deseadas_hpa,replicas_core,listas_core,up_core_prometheus,listas_documentos,listas_web,mem_core_max_mib,mem_documentos_max_mib,mem_web_max_mib" >"$out"

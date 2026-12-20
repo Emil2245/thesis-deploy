@@ -1,0 +1,40 @@
+Esperando los candados de turno y del clúster...
+== Reposo previo: Core en 2 réplicas [0 s]
+Memoria: 8464 MiB disponibles, swap usado 40 %
+== Calentamiento de la JVM de Core: 5 usuarios, 90 s, no se cuenta [6 s]
+Memoria: 8461 MiB disponibles, swap usado 40 %
+== Carga: 40 usuarios [129 s]
+   k6 terminó con código 0 [440 s]
+== Esperando a que Core vuelva a 2 réplicas [440 s]
+{
+  "peticiones": 23421,
+  "peticiones_por_s_total": 75.94,
+  "tasa_error": 0.00017078690064472056,
+  "fallos": 4,
+  "p95_ms": 291.5,
+  "p99_ms": 299.6,
+  "max_ms": 30207.7,
+  "vus_max": 40,
+  "umbrales_cumplidos": {
+    "http_req_failed{scenario:carga} rate<0.01": true,
+    "http_req_duration{scenario:carga} p(95)<2000": true,
+    "checks{scenario:carga} rate>0.99": true
+  },
+  "inicio_carga": "2026-12-20T07:49:55.997000+00:00",
+  "fin_carga": "2026-12-20T07:54:59+00:00",
+  "replicas_max_deseadas": 4,
+  "replicas_max_listas": 4,
+  "up_prometheus_max": 4,
+  "cpu_hpa_max_pct": 115,
+  "s_hasta_primera_deseada": 86,
+  "s_hasta_primera_lista": 99,
+  "s_desde_fin_hasta_2_replicas": 85,
+  "mem_core_max_mib": 550,
+  "mem_documentos_max_mib": 360,
+  "muestras": 35,
+  "fallos_por_codigo": {
+    "presupuesto grande 0": 3,
+    "presupuesto 0": 1
+  }
+}
+gráfico: docs/evidencias/openshift-e5/escalado-repeticion/linea-de-tiempo.svg

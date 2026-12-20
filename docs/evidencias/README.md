@@ -3,6 +3,7 @@
 > **Índice (2026-12-19).** **Evidencia vigente:** [`k3d-microservicios/`](k3d-microservicios/README.md)
 > (E5 resiliencia y carga; E7 seguridad de las imágenes), en k3d. El despliegue en OpenShift Developer
 > Sandbox (2026-12-19) está en [`openshift/`](openshift/README.md) y en thesis-docs `plan/architecture/10-recorte-y-microservicios-k3d-openshift.md` §17.
+> **E5 repetida en OpenShift (2026-12-20):** [`openshift-e5/`](openshift-e5/README.md).
 >
 > **Histórico** (entornos retirados el 2026-12-17; siguen en git con la etiqueta `pre-recorte-2026-12-17`;
 > los superan thesis-docs `plan/architecture/10-recorte-y-microservicios-k3d-openshift.md` y

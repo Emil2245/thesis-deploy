@@ -1,0 +1,54 @@
+time="2026-12-20T03:08:18-05:00" level=warning msg="FALLO 2026-12-20T08:08:18.149Z exportar apus xlsx 503 1503" source=console
+time="2026-12-20T03:08:21-05:00" level=warning msg="Request Failed" error="Post \"https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com/api/v1/documentos/apus/0192f6c4-7c8a-7abc-8000-000000001202/exportaciones\": read tcp 192.168.100.8:35176->34.233.150.10:443: read: connection reset by peer"
+time="2026-12-20T03:08:21-05:00" level=warning msg="FALLO 2026-12-20T08:08:21.247Z exportar apus pdf 0 1220" source=console
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✗ 'rate>0.99' rate=92.85%
+
+    http_req_duration{scenario:carga}
+    ✗ 'p(95)<2000' p(95)=25.79s
+
+    http_req_failed{scenario:carga}
+    ✗ 'rate<0.01' rate=7.14%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 29     0.811553/s
+    checks_succeeded...: 93.10% 27 out of 29
+    checks_failed......: 6.89%  2 out of 29
+
+    ✓ login 200
+    ✗ exportar apus pdf 200
+      ↳  85% — ✓ 6 / ✗ 1
+    ✗ exportar apus xlsx 200
+      ↳  87% — ✓ 7 / ✗ 1
+    ✓ descarga 200
+
+    CUSTOM
+    fallos.........................: 2      0.055969/s
+
+    HTTP
+    http_req_duration..............: avg=5.06s min=249.92ms med=842.15ms p(90)=20.81s p(95)=25.58s p(99)=29.32s max=30.13s
+      { expected_response:true }...: avg=3.47s min=249.92ms med=660.73ms p(90)=12.69s p(95)=19.67s p(99)=25.42s max=27.24s
+      { scenario:carga }...........: avg=5.23s min=303.82ms med=894.98ms p(90)=21.09s p(95)=25.79s p(99)=29.35s max=30.13s
+    http_req_failed................: 6.89%  2 out of 29
+      { scenario:carga }...........: 7.14%  2 out of 28
+    http_reqs......................: 29     0.811553/s
+
+    EXECUTION
+    iteration_duration.............: avg=9.86s min=1.24s    med=2.49s    p(90)=26.05s p(95)=28.74s p(99)=30.08s max=30.42s
+    iterations.....................: 15     0.419769/s
+    vus............................: 1      min=1       max=5
+    vus_max........................: 5      min=5       max=5
+
+    NETWORK
+    data_received..................: 9.4 MB 262 kB/s
+    data_sent......................: 30 kB  835 B/s
+
+
+
+time="2026-12-20T03:08:26-05:00" level=error msg="thresholds on metrics 'checks{scenario:carga}, http_req_duration{scenario:carga}, http_req_failed{scenario:carga}' have been crossed"

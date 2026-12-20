@@ -136,7 +136,7 @@ Carga y resiliencia con k6 (exigen 6 GB libres): `tests/run-hpa.sh`, `tests/resi
 `tests/resiliencia.sh actualizaciones` y `tests/exportaciones.sh`. La colección Bruno del backend:
 `tests/bruno.sh` (necesita `bru`).
 
-Evidencias: [docs/evidencias/k3d-microservicios](docs/evidencias/k3d-microservicios/README.md). Las carpetas
+Evidencias (OpenShift: [docs/evidencias/openshift-e5](docs/evidencias/openshift-e5/README.md)): [docs/evidencias/k3d-microservicios](docs/evidencias/k3d-microservicios/README.md). Las carpetas
 de otros entornos en `docs/evidencias/` son históricas.
 
 ## Estructura

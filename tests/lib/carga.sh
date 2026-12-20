@@ -9,7 +9,7 @@
 # shellcheck shell=bash
 
 export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
-K=(kubectl --context k3d-propuestas -n propuestas)
+K=(kubectl --context "${CONTEXTO:-k3d-propuestas}" -n "${NAMESPACE:-propuestas}")
 APP="${APP:-http://propuestas.localhost:${PUERTO:-8090}}"
 export APP
 CANDADO_TURNO=/tmp/claude-1000/e1/turno.lock

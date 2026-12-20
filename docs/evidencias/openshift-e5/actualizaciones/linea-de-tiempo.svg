@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" font-family="sans-serif" font-size="12">
+<rect width="1000" height="560" fill="white"/>
+<text x="60" y="22" font-size="15" font-weight="bold">Resiliencia: actualizaciones (hora UTC)</text>
+<rect x="60" y="80" width="730" height="200.0" fill="none" stroke="#999"/>
+<line x1="60" x2="790" y1="280.0" y2="280.0" stroke="#eee"/><text x="54" y="284.0" text-anchor="end">0</text>
+<line x1="60" x2="790" y1="251.4" y2="251.4" stroke="#eee"/><text x="54" y="255.4" text-anchor="end">1</text>
+<line x1="60" x2="790" y1="222.9" y2="222.9" stroke="#eee"/><text x="54" y="226.9" text-anchor="end">2</text>
+<line x1="60" x2="790" y1="194.3" y2="194.3" stroke="#eee"/><text x="54" y="198.3" text-anchor="end">3</text>
+<line x1="60" x2="790" y1="165.7" y2="165.7" stroke="#eee"/><text x="54" y="169.7" text-anchor="end">4</text>
+<line x1="60" x2="790" y1="137.1" y2="137.1" stroke="#eee"/><text x="54" y="141.1" text-anchor="end">5</text>
+<line x1="60" x2="790" y1="108.6" y2="108.6" stroke="#eee"/><text x="54" y="112.6" text-anchor="end">6</text>
+<line x1="60" x2="790" y1="80.0" y2="80.0" stroke="#eee"/><text x="54" y="84.0" text-anchor="end">7</text>
+<text x="14" y="180.0" transform="rotate(-90 14 180.0)" text-anchor="middle">réplicas</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2" points="60.0,221.1 82.0,221.1 104.0,221.1 124.4,192.6 146.4,192.6 168.4,192.6 188.7,192.6 210.7,192.6 232.8,192.6 253.1,192.6 275.1,164.0 297.1,164.0 319.1,164.0 339.5,164.0 361.5,164.0 381.8,164.0 403.8,164.0 425.8,164.0 446.2,164.0 468.2,164.0 490.2,164.0 512.2,164.0 532.6,164.0 554.6,164.0 574.9,164.0 596.9,192.6 617.2,192.6 639.3,192.6 661.3,192.6 681.6,192.6 703.6,192.6 725.6,192.6 747.7,192.6 768.0,192.6 790.0,221.1"/>
+<line x1="796" x2="816" y1="94" y2="94" stroke="#1f77b4" stroke-width="2"/><text x="820" y="98">Core deseadas (HPA)</text>
+<polyline fill="none" stroke="#2ca02c" stroke-width="2" points="60.0,222.9 82.0,222.9 104.0,222.9 124.4,222.9 146.4,194.3 168.4,194.3 188.7,194.3 210.7,194.3 232.8,194.3 253.1,194.3 275.1,194.3 297.1,165.7 319.1,165.7 339.5,165.7 361.5,165.7 381.8,165.7 403.8,165.7 425.8,165.7 446.2,165.7 468.2,165.7 490.2,165.7 512.2,165.7 532.6,165.7 554.6,165.7 574.9,165.7 596.9,194.3 617.2,194.3 639.3,194.3 661.3,194.3 681.6,194.3 703.6,194.3 725.6,194.3 747.7,194.3 768.0,194.3 790.0,222.9"/>
+<line x1="796" x2="816" y1="112" y2="112" stroke="#2ca02c" stroke-width="2"/><text x="820" y="116">Core listas</text>
+<polyline fill="none" stroke="#ff7f0e" stroke-width="2" points="60.0,196.0 82.0,224.6 104.0,224.6 124.4,224.6 146.4,196.0 168.4,196.0 188.7,167.4 210.7,138.9 232.8,110.3 253.1,138.9 275.1,196.0 297.1,167.4 319.1,167.4 339.5,167.4 361.5,167.4 381.8,167.4 403.8,167.4 425.8,167.4 446.2,167.4 468.2,167.4 490.2,167.4 512.2,167.4 532.6,167.4 554.6,167.4 574.9,167.4 596.9,167.4 617.2,167.4 639.3,196.0 661.3,196.0 681.6,196.0 703.6,196.0 725.6,196.0 747.7,196.0 768.0,196.0 790.0,196.0"/>
+<line x1="796" x2="816" y1="130" y2="130" stroke="#ff7f0e" stroke-width="2"/><text x="820" y="134">Core UP (Prometheus)</text>
+<polyline fill="none" stroke="#9467bd" stroke-width="2" points="60.0,250.6 82.0,250.6 104.0,250.6 124.4,250.6 146.4,250.6 168.4,250.6 188.7,250.6 210.7,250.6 232.8,250.6 253.1,250.6 275.1,250.6 297.1,250.6 319.1,250.6 339.5,250.6 361.5,250.6 381.8,250.6 403.8,250.6 425.8,250.6 446.2,250.6 468.2,250.6 490.2,250.6 512.2,250.6 532.6,250.6 554.6,250.6 574.9,250.6 596.9,250.6 617.2,250.6 639.3,250.6 661.3,250.6 681.6,250.6 703.6,250.6 725.6,250.6 747.7,250.6 768.0,250.6 790.0,250.6"/>
+<line x1="796" x2="816" y1="148" y2="148" stroke="#9467bd" stroke-width="2"/><text x="820" y="152">Documentos listas</text>
+<polyline fill="none" stroke="#8c564b" stroke-width="2" points="60.0,252.3 82.0,252.3 104.0,252.3 124.4,252.3 146.4,252.3 168.4,252.3 188.7,252.3 210.7,252.3 232.8,252.3 253.1,252.3 275.1,252.3 297.1,252.3 319.1,252.3 339.5,252.3 361.5,252.3 381.8,252.3 403.8,252.3 425.8,252.3 446.2,252.3 468.2,252.3 490.2,252.3 512.2,252.3 532.6,252.3 554.6,252.3 574.9,252.3 596.9,252.3 617.2,252.3 639.3,252.3 661.3,252.3 681.6,252.3 703.6,252.3 725.6,252.3 747.7,252.3 768.0,252.3 790.0,252.3"/>
+<line x1="796" x2="816" y1="166" y2="166" stroke="#8c564b" stroke-width="2"/><text x="820" y="170">web listas</text>
+<rect x="60" y="320.0" width="730" height="200.0" fill="none" stroke="#999"/>
+<line x1="60" x2="790" y1="520.0" y2="520.0" stroke="#eee"/><text x="54" y="524.0" text-anchor="end">0</text>
+<line x1="60" x2="790" y1="478.2" y2="478.2" stroke="#eee"/><text x="54" y="482.2" text-anchor="end">40</text>
+<line x1="60" x2="790" y1="436.4" y2="436.4" stroke="#eee"/><text x="54" y="440.4" text-anchor="end">80</text>
+<line x1="60" x2="790" y1="394.6" y2="394.6" stroke="#eee"/><text x="54" y="398.6" text-anchor="end">120</text>
+<line x1="60" x2="790" y1="352.8" y2="352.8" stroke="#eee"/><text x="54" y="356.8" text-anchor="end">160</text>
+<text x="14" y="420.0" transform="rotate(-90 14 420.0)" text-anchor="middle">% CPU</text>
+<line x1="60" x2="790" y1="457.3" y2="457.3" stroke="#c00" stroke-dasharray="5,4"/><text x="796" y="461.3" fill="#c00">objetivo 60 %</text>
+<polyline fill="none" stroke="#d62728" stroke-width="2" points="60.0,519.0 82.0,520.0 104.0,519.0 124.4,436.4 146.4,463.6 168.4,490.7 188.7,476.1 210.7,476.1 232.8,508.5 253.1,338.2 275.1,405.1 297.1,404.0 319.1,450.0 339.5,450.0 361.5,443.7 381.8,456.3 403.8,453.1 425.8,485.5 446.2,485.5 468.2,479.2 490.2,479.2 512.2,479.2 532.6,474.0 554.6,490.7 574.9,486.6 596.9,494.9 617.2,494.9 639.3,498.1 661.3,494.9 681.6,496.0 703.6,493.9 725.6,491.8 747.7,491.8 768.0,494.9 790.0,490.7"/>
+<line x1="796" x2="816" y1="334.0" y2="334.0" stroke="#d62728" stroke-width="2"/><text x="820" y="338.0">CPU Core (HPA, % request)</text>
+<line x1="60.0" x2="60.0" y1="80" y2="520" stroke="#555" stroke-dasharray="3,3"/><text x="63.0" y="76" fill="#555" font-size="10">inicio k6</text>
+<line x1="175.2" x2="175.2" y1="80" y2="520" stroke="#c00" stroke-dasharray="3,3"/><text x="178.2" y="76" fill="#c00" font-size="10">rollout core</text>
+<line x1="307.3" x2="307.3" y1="80" y2="520" stroke="#c00" stroke-dasharray="3,3"/><text x="310.3" y="76" fill="#c00" font-size="10">rollout documentos</text>
+<line x1="403.8" x2="403.8" y1="80" y2="520" stroke="#c00" stroke-dasharray="3,3"/><text x="406.8" y="76" fill="#c00" font-size="10">fin-de-eventos</text>
+<text x="60.0" y="536" text-anchor="middle" font-size="10">08:11</text>
+<text x="161.6" y="536" text-anchor="middle" font-size="10">08:12</text>
+<text x="263.2" y="536" text-anchor="middle" font-size="10">08:13</text>
+<text x="364.9" y="536" text-anchor="middle" font-size="10">08:14</text>
+<text x="466.5" y="536" text-anchor="middle" font-size="10">08:15</text>
+<text x="568.1" y="536" text-anchor="middle" font-size="10">08:16</text>
+<text x="669.7" y="536" text-anchor="middle" font-size="10">08:17</text>
+<text x="771.4" y="536" text-anchor="middle" font-size="10">08:18</text>
+</svg>

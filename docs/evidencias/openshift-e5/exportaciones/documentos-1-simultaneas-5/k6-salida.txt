@@ -1,0 +1,52 @@
+time="2026-12-20T03:05:44-05:00" level=warning msg="Request Failed" error="Post \"https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com/api/v1/documentos/apus/0192f6c4-7c8a-7abc-8000-000000001202/exportaciones\": read tcp 192.168.100.8:58756->23.22.195.53:443: read: connection reset by peer"
+time="2026-12-20T03:05:44-05:00" level=warning msg="FALLO 2026-12-20T08:05:44.588Z exportar apus xlsx 0 1220" source=console
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✗ 'rate>0.99' rate=96.55%
+
+    http_req_duration{scenario:carga}
+    ✗ 'p(95)<2000' p(95)=8.22s
+
+    http_req_failed{scenario:carga}
+    ✗ 'rate<0.01' rate=3.44%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 30     0.854257/s
+    checks_succeeded...: 96.66% 29 out of 30
+    checks_failed......: 3.33%  1 out of 30
+
+    ✓ login 200
+    ✓ exportar apus pdf 200
+    ✓ descarga 200
+    ✗ exportar apus xlsx 200
+      ↳  87% — ✓ 7 / ✗ 1
+
+    CUSTOM
+    fallos.........................: 1     0.028475/s
+
+    HTTP
+    http_req_duration..............: avg=3.43s min=244.36ms med=949.68ms p(90)=6.77s p(95)=8.12s  p(99)=23.99s max=30.13s
+      { expected_response:true }...: avg=2.51s min=244.36ms med=690.03ms p(90)=6.17s p(95)=6.95s  p(99)=8.44s  max=8.96s 
+      { scenario:carga }...........: avg=3.54s min=484.19ms med=1.2s     p(90)=6.81s p(95)=8.22s  p(99)=24.2s  max=30.13s
+    http_req_failed................: 3.33% 1 out of 30
+      { scenario:carga }...........: 3.44% 1 out of 29
+    http_reqs......................: 30    0.854257/s
+
+    EXECUTION
+    iteration_duration.............: avg=6.93s min=2.06s    med=5.09s    p(90)=8.93s p(95)=15.96s p(99)=27.52s max=30.42s
+    iterations.....................: 15    0.427129/s
+    vus............................: 1     min=1       max=5
+    vus_max........................: 5     min=5       max=5
+
+    NETWORK
+    data_received..................: 10 MB 293 kB/s
+    data_sent......................: 30 kB 858 B/s
+
+
+
+time="2026-12-20T03:05:49-05:00" level=error msg="thresholds on metrics 'checks{scenario:carga}, http_req_duration{scenario:carga}, http_req_failed{scenario:carga}' have been crossed"

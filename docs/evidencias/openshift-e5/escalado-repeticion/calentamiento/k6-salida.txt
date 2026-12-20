@@ -1,0 +1,50 @@
+time="2026-12-20T02:47:52-05:00" level=info msg="SETUP-FIN 2026-12-20T07:47:52.504Z apus=6 grande=true" source=console
+
+
+  █ THRESHOLDS 
+
+    checks{scenario:carga}
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration{scenario:carga}
+    ✓ 'p(95)<2000' p(95)=286.7ms
+
+    http_req_failed{scenario:carga}
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 903     9.075149/s
+    checks_succeeded...: 100.00% 903 out of 903
+    checks_failed......: 0.00%   0 out of 903
+
+    ✓ login 200
+    ✓ web 200
+    ✓ proyectos 200
+    ✓ presupuesto 200
+    ✓ apus 200
+    ✓ apu 200
+    ✓ exportar 200
+    ✓ descarga 200
+
+    HTTP
+    http_req_duration..............: avg=116.41ms min=91.18ms med=96.37ms p(90)=230.31ms p(95)=286.51ms p(99)=294.14ms max=295.34ms
+      { expected_response:true }...: avg=116.41ms min=91.18ms med=96.37ms p(90)=230.31ms p(95)=286.51ms p(99)=294.14ms max=295.34ms
+      { scenario:carga }...........: avg=116.89ms min=91.18ms med=96.12ms p(90)=277.08ms p(95)=286.7ms  p(99)=294.2ms  max=295.34ms
+    http_req_failed................: 0.00%  0 out of 964
+      { scenario:carga }...........: 0.00%  0 out of 901
+    http_reqs......................: 964    9.688199/s
+
+    EXECUTION
+    iteration_duration.............: avg=2.6s     min=1.47s   med=2.59s   p(90)=3.43s    p(95)=3.6s     p(99)=3.77s    max=4.07s   
+    iterations.....................: 174    1.7487/s
+    vus............................: 0      min=0        max=5
+    vus_max........................: 5      min=5        max=5
+
+    NETWORK
+    data_received..................: 10 MB  105 kB/s
+    data_sent......................: 792 kB 8.0 kB/s
+
+
+

@@ -1,0 +1,5 @@
+Esperando los candados de turno y del clúster...
+== Reposo previo [0 s]
+Memoria: 8760 MiB disponibles, swap usado 40 %
+== Carga constante y eventos (actualizaciones) [6 s]
+k6 terminó antes de empezar la carga.

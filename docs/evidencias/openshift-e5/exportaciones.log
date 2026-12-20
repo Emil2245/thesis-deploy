@@ -1,0 +1,90 @@
+Esperando los candados de turno y del clúster...
+== Documentos con 1 réplica(s) [5 s]
+Memoria: 8726 MiB disponibles, swap usado 40 %
+{
+  "replicas_documentos": 1,
+  "simultaneas": 5,
+  "inicio": "2026-12-20T08:05:13Z",
+  "fin": "2026-12-20T08:05:49Z",
+  "k6_codigo": 99,
+  "peticiones": 29,
+  "tasa_error": 0.034482758620689655,
+  "p95_ms": 8222.134321199996,
+  "max_ms": 30134.001916,
+  "mem_core_max_mib": 542,
+  "mem_documentos_max_mib": 555,
+  "jvm_documentos_max_mib": 410
+}
+Memoria: 8730 MiB disponibles, swap usado 40 %
+{
+  "replicas_documentos": 1,
+  "simultaneas": 10,
+  "inicio": "2026-12-20T08:06:10Z",
+  "fin": "2026-12-20T08:06:48Z",
+  "k6_codigo": 99,
+  "peticiones": 58,
+  "tasa_error": 0.034482758620689655,
+  "p95_ms": 11819.473513099998,
+  "max_ms": 30336.674721,
+  "mem_core_max_mib": 569,
+  "mem_documentos_max_mib": 495,
+  "jvm_documentos_max_mib": 367
+}
+== Documentos con 2 réplica(s) [152 s]
+Memoria: 8722 MiB disponibles, swap usado 40 %
+{
+  "replicas_documentos": 2,
+  "simultaneas": 5,
+  "inicio": "2026-12-20T08:07:50Z",
+  "fin": "2026-12-20T08:08:26Z",
+  "k6_codigo": 99,
+  "peticiones": 28,
+  "tasa_error": 0.07142857142857142,
+  "p95_ms": 25793.963525499996,
+  "max_ms": 30134.82441,
+  "mem_core_max_mib": 518,
+  "mem_documentos_max_mib": 525,
+  "jvm_documentos_max_mib": 385
+}
+Memoria: 8719 MiB disponibles, swap usado 40 %
+{
+  "replicas_documentos": 2,
+  "simultaneas": 10,
+  "inicio": "2026-12-20T08:08:46Z",
+  "fin": "2026-12-20T08:09:08Z",
+  "k6_codigo": 99,
+  "peticiones": 60,
+  "tasa_error": 0,
+  "p95_ms": 7577.8933718499975,
+  "max_ms": 8908.948777,
+  "mem_core_max_mib": 577,
+  "mem_documentos_max_mib": 528,
+  "jvm_documentos_max_mib": 347
+}
+[
+  {
+    "pod": "core-84d67b5d96-7zd7r",
+    "reinicios": 0,
+    "ultimo": null
+  },
+  {
+    "pod": "core-84d67b5d96-ndq8x",
+    "reinicios": 0,
+    "ultimo": null
+  },
+  {
+    "pod": "core-84d67b5d96-qrp2m",
+    "reinicios": 0,
+    "ultimo": null
+  },
+  {
+    "pod": "documentos-86ccbf46b-4vdrr",
+    "reinicios": 0,
+    "ultimo": null
+  },
+  {
+    "pod": "documentos-86ccbf46b-trxfc",
+    "reinicios": 0,
+    "ultimo": null
+  }
+]
