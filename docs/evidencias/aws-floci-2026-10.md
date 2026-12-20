@@ -1,5 +1,7 @@
 # Evidencia: despliegue en AWS emulado (Floci), plan 035
 
+> **HISTÓRICO (2026-12-19):** entorno AWS emulado con Floci, retirado el 2026-12-17; lo superan thesis-docs `plan/architecture/10-recorte-y-microservicios-k3d-openshift.md` y `11-plan-por-etapas-k3d.md`; evidencia vigente en [`k3d-microservicios/`](k3d-microservicios/README.md). Los scripts que cita pueden ya no existir.
+
 Fecha: 2026-10-26. Entorno: VM `aws-lab-1` (192.168.1.12; 4 vCPU / 12 GB; Ubuntu 24.04; Docker 29.9.2) con `floci/floci:2.3.0`.
 Región `us-east-1`, cuenta `000000000000`. Las credenciales de Floci (`test/test`) no son secretos; las claves del operador, la contraseña de RDS,
 el par JWT y la contraseña demo no se imprimen ni se versionan (el estado de tofu es local y está en `.gitignore`).

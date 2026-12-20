@@ -145,6 +145,8 @@ de otros entornos en `docs/evidencias/` son históricas.
 apps/backend, apps/frontend   submódulos
 k8s/base/                     Core, Documentos, web, PostgreSQL, RustFS, Prometheus, ingress y NetworkPolicy
 k8s/overlays/local/           k3d: etiquetas de las imágenes, Mailpit, UID arbitrario, Core de 2 a 4 réplicas
+k8s/overlays/openshift/       OpenShift Developer Sandbox: Routes con TLS edge, parametros.env, NetworkPolicy y Core
+k8s/components/mailpit/       Mailpit, componente común de los dos overlays
 compose.yaml, compose/        reserva con Docker Compose
 scripts/                      local-up, openshift-up, cluster-up, cluster-down, imagenes, secretos, plataforma-up, validate, bump-submodules
 tests/                        pruebas del clúster, de Compose y de carga (load/, con k6)

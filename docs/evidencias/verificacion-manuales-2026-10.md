@@ -1,5 +1,7 @@
 # Evidencia: verificación en frío de los manuales de despliegue (plan 042), 2026-10-27
 
+> **HISTÓRICO (2026-12-19):** verificación de los manuales de VPS y Floci, entornos retirados el 2026-12-17; lo superan thesis-docs `plan/architecture/10-recorte-y-microservicios-k3d-openshift.md` y `11-plan-por-etapas-k3d.md`; evidencia vigente en [`k3d-microservicios/`](k3d-microservicios/README.md). Los scripts que cita pueden ya no existir.
+
 Resumen de las rondas de lectura en frío de los dos manuales de despliegue (`manual-despliegue-vps/` y `manual-despliegue-floci/`, repositorio `thesis-docs`). El registro completo de cada manual está en su anexo «Registro de verificación»; esta página lo resume. Despliegue verificado: este repositorio en `6a2c836` (`main` al cierre; la verificación del VPS se hizo con `4773915`).
 
 ## Método

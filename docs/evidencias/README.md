@@ -1,5 +1,23 @@
 # Evidencias cloud-native (Plan 012) — cluster LAB
 
+> **Índice (2026-12-19).** **Evidencia vigente:** [`k3d-microservicios/`](k3d-microservicios/README.md)
+> (E5 resiliencia y carga; E7 seguridad de las imágenes), en k3d. El despliegue en OpenShift Developer
+> Sandbox (2026-12-19) está en [`openshift/`](openshift/README.md) y en thesis-docs `plan/architecture/10-recorte-y-microservicios-k3d-openshift.md` §17.
+>
+> **Histórico** (entornos retirados el 2026-12-17; siguen en git con la etiqueta `pre-recorte-2026-12-17`;
+> los superan thesis-docs `plan/architecture/10-recorte-y-microservicios-k3d-openshift.md` y
+> `11-plan-por-etapas-k3d.md`):
+> - Laboratorio k3s Hyper-V: esta página y las carpetas `app/`, `chaos/`, `gitops/`, `hpa/`,
+>   `observabilidad/`, `rolling/` y `seguridad/`.
+> - AWS emulado con Floci: [`aws-floci-2026-10.md`](aws-floci-2026-10.md),
+>   [`aws-floci-2026-10-v2.md`](aws-floci-2026-10-v2.md), carpetas `aws-floci/` y `aws-floci-v2/`, y
+>   [`floci-local-microservicios-2026-11.md`](floci-local-microservicios-2026-11.md).
+> - [`stage04-cronograma-local-2026-11.md`](stage04-cronograma-local-2026-11.md) (prueba local de la etapa 04 contra Floci).
+> - VPS: [`vps-2026-10.md`](vps-2026-10.md) y la carpeta `vps/`.
+> - [`verificacion-manuales-2026-10.md`](verificacion-manuales-2026-10.md) (manuales de despliegue VPS y Floci).
+>
+> Se conservan porque la tesis v1 y los manuales los citan. El texto de abajo no se actualizó.
+
 Entorno: 3 VMs Hyper-V (k3s-lab-1/2/3, 192.168.1.9/.10/.11), k3s v1.37.1, ingress
 `https://propuestas.192.168.1.9.sslip.io` (CA local). Fecha: 2026-10-24. Carga generada con
 k6 v1.4.0 desde un laptop en la misma LAN (no se probo la URL publica trycloudflare). Los
