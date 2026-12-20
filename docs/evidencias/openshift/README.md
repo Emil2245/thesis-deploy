@@ -11,15 +11,19 @@ Aplicación: https://propuestas-emil2245-dev.apps.rm1.0a51.p1.openshiftapps.com
 | `03-consola-pods.png` | Consola de OpenShift: pods en `Running`, `rustfs-init` en `Completed`, 0 reinicios |
 | `04-consola-deployments.png` | Deployments `core` (réplicas del HPA), `documentos`, `mailpit`, `prometheus`, `rustfs`, `web` |
 | `05-consola-routes.png` | Routes `web` (`/`), `core-api` (`/api`) y `core-q` (`/q`) |
-| `06-consola-topologia.png` | Topología en lista de la aplicación `propuestas` |
+| `06-consola-topologia.png` | Topología de la aplicación `propuestas` (grafo) |
 | `07-consola-hpa.png` | HPA de Core (2 a 4 réplicas) |
-| `08-consola-proyecto.png` | Proyecto activo y cuotas del Sandbox, ninguna al límite |
+| `08-consola-proyecto.png` | Cuota `compute-deploy` del Sandbox: CPU y memoria usadas, lejos del límite |
+| `10-prometheus-objetivos.png` | Prometheus de la aplicación: Core (2 réplicas) y Documentos en UP |
+| `11-prometheus-peticiones.png` | Peticiones por segundo por servicio, últimas 3 h |
+| `12-prometheus-memoria.png` | Memoria de heap de la JVM por servicio, últimas 3 h |
 | `09-terminal.png`, `09-terminal.txt` | `oc get pods,hpa,route`, imágenes desplegadas, el bloqueo 401×5 → 429 y `tests/e2e-export.sh` con 0 fallos |
 
-**Cómo se tomaron.** Con el navegador de Orca (CLI `orca`). La pantalla del equipo estaba bloqueada, así que
-`orca screenshot` no podía dibujar; cada página se guardó con `orca pdf` y se convirtió a PNG con `pdftoppm`.
-El navegador de Orca no tenía sesión de Red Hat, así que la consola es la misma consola web de OpenShift
-4.22 (`quay.io/openshift/origin-console:4.22`, marca OKD) ejecutada en `127.0.0.1` y conectada al Sandbox con
-el token de `oc`. Por eso las gráficas de uso salen sin datos: esa consola local no llega al monitoreo del
-clúster. `01` y `02` se tomaron contra imágenes de las ramas antes de unir a `main`; el resto, sobre las
-imágenes finales.
+**Cómo se tomaron.** El navegador de Orca (CLI `orca`) se usó para recorrer la aplicación y la consola. Como la
+pantalla del equipo estaba bloqueada y el navegador visible no dibuja (ni capturas ni gráficas), las imágenes finales
+se tomaron con Playwright en modo headless. El navegador no tenía sesión de Red Hat, así que la consola es la misma
+consola web de OpenShift 4.22 (`quay.io/openshift/origin-console:4.22`, marca OKD) ejecutada en `127.0.0.1` y
+conectada al Sandbox con el token de `oc`; por eso arriba dice «Autenticación desactivada». Esa consola no llega al
+monitoreo del clúster (el token de usuario recibe 403 de Thanos), y por eso las métricas se muestran con el
+Prometheus de la propia aplicación (`10`–`12`). `01` y `02` muestran los dos arreglos validados antes de unir a
+`main` (bloqueo por intentos y motivo del DOCX); el resto es del despliegue final con las imágenes de GHCR.
