@@ -43,9 +43,13 @@ Los demás `tests/*.sh` y las pruebas de carga usan el contexto fijo `k3d-propue
 ## Problemas frecuentes
 
 **Una ruta de la web abierta directamente da 301 al puerto 8080 o 403** (por ejemplo `/plantillas`, que
-coincide con la carpeta estática `plantillas/`). Corregido en la imagen de la web desde `373cc73`
-(`thesis-front-react` `2dab02c`); el parche montado `k8s/base/web/default.conf` se retiró. Si reaparece, compruebe
-que el despliegue usa una etiqueta de `propuestas-web` igual o posterior.
+coincide con la carpeta estática `plantillas/`). Corregido en el `nginx/default.conf` de `thesis-front-react`
+(`2dab02c`); pasa con una imagen web anterior a ese commit: actualice el submódulo y la etiqueta.
+
+**Inicio de sesión con 429 `demasiados-intentos`.** Cinco claves erróneas en 15 minutos bloquean ese correo
+15 minutos (plan 045 del backend; `AUTH_LOGIN_MAX_FALLOS`, `AUTH_LOGIN_VENTANA`, `AUTH_LOGIN_BLOQUEO`). Para
+desbloquear antes: `$K exec postgres-0 -- psql -U propuestas propuestas -c "DELETE FROM intento_inicio_sesion
+WHERE email = 'correo@ejemplo'"`.
 
 **El puerto 8090 está ocupado.** `cluster-up.sh` lo detecta y se detiene. Use otro libre, por ejemplo
 `PUERTO=18090 scripts/local-up.sh`; el 18080 lo usa la reserva Compose. Cambie también la dirección en
