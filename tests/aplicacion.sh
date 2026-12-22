@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 K=(kubectl --context k3d-propuestas -n propuestas)
 APP="http://propuestas.localhost:${PUERTO:-8090}"
 UID_ESPERADO=1000730000
-MIGRACIONES=26
+MIGRACIONES=27
 FALLOS=0
 
 ok() { # descripción, obtenido, esperado

@@ -265,7 +265,9 @@ elif doc == "cronograma" and fmt == "mspdi":
     check("mspdi: XML válido con el espacio de nombres de Project 2007", raiz.tag, ns + "Project")
     tareas = raiz.findall(f"{ns}Tasks/{ns}Task")
     check("una tarea por actividad", len(tareas), len(cronograma["actividades"]))
-    check("suma de los costos igual al total del cronograma", sum(dec(t.findtext(ns + "Cost")) for t in tareas), dec(cronograma["totalGeneral"]))
+    # Project guarda los importes en centésimas de la moneda: 246.80 va como 24680.
+    check("suma de los costos (en centésimas) igual al total del cronograma",
+          sum(dec(t.findtext(ns + "Cost")) for t in tareas), dec(cronograma["totalGeneral"]) * 100)
     # Semanas desde el lunes 2026-01-05: actividad 1 en 1–3 y actividad 2 en 2–4; nada ejecutado.
     check("fechas de las tareas según sus semanas activas",
           [(t.findtext(ns + "Start")[:10], t.findtext(ns + "Finish")[:10], t.findtext(ns + "Duration")) for t in tareas],
