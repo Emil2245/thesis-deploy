@@ -106,7 +106,7 @@ services:
 
   documentos:
     <<: *seguro
-    image: propuestas/documentos:${ETIQUETA_BACKEND:-f86acba}
+    image: propuestas/documentos:${ETIQUETA_BACKEND:-cd45c73}
     build:
       context: apps/backend
       dockerfile: documentos/src/main/docker/Dockerfile
@@ -131,7 +131,7 @@ services:
 
   core:
     <<: *seguro
-    image: propuestas/core:${ETIQUETA_BACKEND:-f86acba}
+    image: propuestas/core:${ETIQUETA_BACKEND:-cd45c73}
     build:
       context: apps/backend
       dockerfile: core/src/main/docker/Dockerfile
