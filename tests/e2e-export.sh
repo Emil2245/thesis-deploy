@@ -272,6 +272,10 @@ elif doc == "cronograma" and fmt == "mspdi":
     check("fechas de las tareas según sus semanas activas",
           [(t.findtext(ns + "Start")[:10], t.findtext(ns + "Finish")[:10], t.findtext(ns + "Duration")) for t in tareas],
           [("2026-01-05", "2026-01-26", "PT120H0M0S"), ("2026-01-12", "2026-02-02", "PT120H0M0S")])
+    # «Debe comenzar el» (2) con su fecha: sin esto, el programa mueve las tareas al inicio al recalcular.
+    check("cada tarea fija su fecha de inicio",
+          [(t.findtext(ns + "ConstraintType"), t.findtext(ns + "ConstraintDate")) for t in tareas],
+          [("2", t.findtext(ns + "Start")) for t in tareas])
     check("sin avance real", sorted({t.findtext(ns + "PercentComplete") for t in tareas}), ["0"])
 else:
     check("formato conocido", f"{doc} {fmt}", "")
