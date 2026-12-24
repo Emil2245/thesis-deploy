@@ -56,6 +56,10 @@ clúster y no están en git. Clave del administrador:
 kubectl --context k3d-propuestas -n propuestas get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo
 ```
 
+Al final, `scripts/ejemplos.sh` carga en la cuenta del administrador los tres proyectos de ejemplo que cualquier
+usuario puede copiar. Repetirlo no duplica ni cambia nada. Con `EJEMPLOS=no` no se cargan. Compose no los carga solo:
+use `apps/backend/scripts/cargar-ejemplos.sh`, que explica cómo.
+
 Los scripts usan siempre `--context k3d-propuestas`. El contexto se añade a `~/.kube/config` sin cambiar el
 activo.
 

@@ -52,6 +52,7 @@ for ruta in / /api/v1/config/display; do
   curl -sf -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors "$APP$ruta" ||
     { echo "La aplicación no responde en $APP$ruta." >&2; exit 1; }
 done
+scripts/ejemplos.sh "${K[@]}"
 
 echo
 "${K[@]}" get pods -o wide
