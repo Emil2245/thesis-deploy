@@ -13,6 +13,7 @@ K="kubectl --context k3d-propuestas -n propuestas"
 | Qué | Cómo |
 |---|---|
 | Levantar o repetir | `scripts/local-up.sh` |
+| Cargar los datos o repetir la carga | `scripts/datos.sh k3d [cuentas\|catalogo\|ejemplos]` |
 | Estado | `$K get pods,hpa,pdb -o wide` |
 | Registros | `$K logs deploy/core --tail=100 -f` (también `deploy/documentos`, `deploy/web`, `statefulset/postgres`) |
 | Base de datos | `$K exec -it postgres-0 -- psql -U propuestas propuestas` |
@@ -52,6 +53,12 @@ Mira `oc describe quota compute-deploy` antes de subir Documentos a 2 réplicas.
 `docs/evidencias/openshift-e5/README.md`. Los demás `tests/*.sh` usan el contexto de k3d.
 
 ## Problemas frecuentes
+
+**«La base se creó con otras migraciones» o Core no arranca con `Migrations have failed validation`.** La base es de una
+versión anterior. Hay que recrearla: [README](../README.md#recrear-una-base-de-una-versión-anterior).
+
+**El administrador recibe 403 `clave-publica`.** Su clave es una de las públicas de prueba. Con `SEED_ADMIN_PASSWORD` en el
+Secret `core`, basta reiniciar Core: `$K rollout restart deploy/core`.
 
 **Una ruta de la web abierta directamente da 301 al puerto 8080 o 403** (por ejemplo `/plantillas`, que
 coincide con la carpeta estática `plantillas/`). Corregido en el `nginx/default.conf` de `thesis-front-react`

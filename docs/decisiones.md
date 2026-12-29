@@ -12,6 +12,7 @@ Decisiones vigentes del despliegue. Los motivos completos están en `thesis-docs
 | Archivos | **RustFS** 1.0.7, bucket privado. Documentos escribe y lee; Core solo lee. Vencimiento de 1 día en `exports/` |
 | Descarga | Core entrega un **ticket** de un solo uso, válido 5 minutos. El navegador lo canjea y Core transmite el archivo desde RustFS. RustFS no se publica |
 | Base de datos | PostgreSQL 18 de sclorg, StatefulSet de una réplica con volumen |
+| Datos | Flyway solo crea el esquema. `scripts/datos.sh` carga cuentas, catálogo y ejemplos con los scripts del backend, igual en k3d, OpenShift y Compose. Ningún script borra una base |
 | Monitoreo | **Solo Prometheus**, sin operador. Ve cada réplica de Core por un Service *headless* y a Documentos |
 | Red | **NetworkPolicy**: todo denegado salvo los caminos necesarios. Documentos, RustFS, `/q` y las métricas no salen por el ingress |
 | Usuario | La base no fija usuario. El overlay asigna un **UID arbitrario** (`1000730000`, grupo 0) a todos los pods, como OpenShift. Raíz de solo lectura, sin capacidades y seccomp |
