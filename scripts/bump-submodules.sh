@@ -13,8 +13,8 @@ web=$(git -C apps/frontend rev-parse --short=7 HEAD)
 OPENSHIFT=k8s/overlays/openshift/kustomization.yaml
 EN_COMPOSE="s/\\\$\\{ETIQUETA_BACKEND:-[0-9a-f]+\\}/\${ETIQUETA_BACKEND:-$back}/; s/\\\$\\{ETIQUETA_WEB:-[0-9a-f]+\\}/\${ETIQUETA_WEB:-$web}/"
 EN_OPENSHIFT="/propuestas\/(core|documentos),/s/newTag: \"[^\"]*\"/newTag: \"$back\"/; /propuestas\/web,/s/newTag: \"[^\"]*\"/newTag: \"$web\"/"
-# Los submódulos pueden estar ya al día, avanzados a mano, y las etiquetas no.
-if git diff --quiet HEAD -- apps/backend apps/frontend &&
+# Los submódulos pueden estar ya al día, avanzados a mano, y las etiquetas no, o estar cambiadas pero sin confirmar.
+if git diff --quiet HEAD -- apps/backend apps/frontend compose.yaml "$OPENSHIFT" &&
   sed -E "$EN_COMPOSE" compose.yaml | cmp -s - compose.yaml &&
   sed -E "$EN_OPENSHIFT" "$OPENSHIFT" | cmp -s - "$OPENSHIFT"; then
   echo "Nada que actualizar."
