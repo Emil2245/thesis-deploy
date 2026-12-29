@@ -20,6 +20,7 @@ BRUNO_DIR="${BRUNO_DIR:-$RAIZ/thesis-back-quarkus-worktrees/k3d/api/bruno}"
 # shellcheck source=tests/lib/cuentas.sh
 source tests/lib/cuentas.sh
 K=(kubectl --context "${CONTEXTO:-k3d-propuestas}" -n "${NAMESPACE:-propuestas}")
+command -v bru >/dev/null || { echo "Falta bru." >&2; exit 1; }
 TMP="$(mktemp -d)"
 chmod 700 "$TMP"
 M="$(date +%s)"
@@ -149,4 +150,4 @@ done | tee "$TMP/resumen"
 
 echo
 echo "Peticiones: $(grep -c '^PASA' "$TMP/resumen") pasan, $(grep -c '^FALLA' "$TMP/resumen") fallan ($SECONDS s)"
-! grep -q '^FALLA' "$TMP/resumen"
+grep -q '^PASA' "$TMP/resumen" && ! grep -q '^FALLA' "$TMP/resumen"

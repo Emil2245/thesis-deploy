@@ -132,7 +132,7 @@ for act in $(jq -r '.actividades[].id' <<<"$RB"); do
   ok "actividad $((i + 1)) programada" "$RC" 200
   i=$((i + 1))
 done
-ok "cronograma completo" "$(jq -r '.estadoDistribucion + " " + .avanceFinal' <<<"$RB")" "COMPLETO 100.0000"
+ok "cronograma completo" "$(jq -r '.estadoDistribucion + " " + .avanceFinal' <<<"$RB")" "COMPLETO 100.00000000"
 api duena GET "/presupuestos/$PR/validacion"
 ok "presupuesto exportable" "$(jq -r .exportable <<<"$RB")" true
 
@@ -159,7 +159,7 @@ def load(n):
     with open(f"{tmp}/{n}", encoding="utf-8") as f:
         return json.load(f, parse_float=Decimal, parse_int=Decimal)
 def dec(x): return Decimal(str(x))
-def d2(x): return dec(x).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+def d2(x): return None if x is None else dec(x).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 def num(s): return Decimal(s.replace(",", ""))
 def check(desc, got, want):
     print(("OK    " if got == want else "FALLA ") + desc + ("" if got == want else f": esperado «{want}», obtenido «{got}»"))
@@ -231,7 +231,7 @@ elif doc == "presupuesto" and fmt == "pdf":
     check("total general igual a la API (2 decimales)", numero_final(linea(texto, r"^\s*TOTAL\s")), d2(presupuesto["totalGeneral"]))
     for c in capitulos:
         l = linea(texto, rf"^\s*{re.escape(c['item'])}\s+{re.escape(c['descripcion'])}\s")
-        check(f"capítulo {c['item']} igual a la API (2 decimales)", numero_final(l), d2(c["total"]))
+        check(f"capítulo {c['item']} igual a la API (2 decimales)", d2(numero_final(l)), d2(c["total"]))
 elif doc == "apus" and fmt == "xlsx":
     hojas = xlsx(path)
     check("una hoja por APU", sorted(hojas), sorted(a["codigo"] for a in apus))
@@ -253,12 +253,13 @@ elif doc == "especificaciones-tecnicas":
         check(f"docx: incluye {a['codigo']} y su especificación", a["codigo"] in cuerpo and f"Especificación E2E del APU {n}." in cuerpo, True)
 elif doc == "cronograma" and fmt == "xlsx":
     filas = next(iter(xlsx(path).values()))
-    check("total del cronograma igual a la API", ultimo_numero(fila(filas, A="MONTO ACUMULADO")), dec(cronograma["totalGeneral"]))
+    # El cronograma cierra cada acumulado a 2 decimales (plan 047 del backend).
+    check("total del cronograma igual a la API (2 decimales)", ultimo_numero(fila(filas, A="INVERSIÓN ACUMULADA")), d2(cronograma["totalGeneral"]))
     for c in capitulos:
         check(f"capítulo {c['item']} igual a la API", ultimo_numero(fila(filas, A=f"Cap. {c['item']}")), dec(c["total"]))
 elif doc == "cronograma" and fmt == "pdf":
     texto = pdf(path)
-    check("total del cronograma igual a la API (2 decimales)", numero_final(linea(texto, r"^\s*MONTO ACUMULADO\s")), d2(cronograma["totalGeneral"]))
+    check("total del cronograma igual a la API (2 decimales)", numero_final(linea(texto, r"^\s*INVERSIÓN ACUMULADA\s")), d2(cronograma["totalGeneral"]))
 elif doc == "cronograma" and fmt == "mspdi":
     ns = "{http://schemas.microsoft.com/project/2007}"
     raiz = ET.fromstring(data)
