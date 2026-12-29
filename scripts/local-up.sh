@@ -8,6 +8,7 @@
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
 cd "$(dirname "$0")/.."
+unset CONTEXTO NAMESPACE BASE # son de otros entornos; aquí todo va a k3d-propuestas
 export PUERTO="${PUERTO:-8090}"
 K=(kubectl --context k3d-propuestas -n propuestas)
 APP="http://propuestas.localhost:$PUERTO"
@@ -41,6 +42,8 @@ fi
 
 # Una base de otra versión impediría arrancar a Core: se mira antes de construir y, si el clúster estaba apagado,
 # otra vez cuando PostgreSQL ya responde.
+export ETIQUETA_CORE
+ETIQUETA_CORE="$(git -C "${BACKEND_DIR:-apps/backend}" rev-parse HEAD)" # las imágenes salen de este commit
 scripts/datos.sh k3d revisar
 
 # Las imágenes van antes que los manifiestos: si no, los pods quedarían esperando una descarga
@@ -65,7 +68,7 @@ echo
 cat <<FIN
 
 Aplicación lista en $APP
-  Administrador: admin@uce.edu.ec. Su clave:
+  Administrador: admin@uce.edu.ec. Su clave, si no la cambió ni regeneró los Secrets:
     ${K[*]} get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo
   Prometheus: ${K[*]} port-forward svc/prometheus 29090:9090  y abrir http://localhost:29090/targets
   Mailpit:    ${K[*]} port-forward svc/mailpit 28025:8025     y abrir http://localhost:28025

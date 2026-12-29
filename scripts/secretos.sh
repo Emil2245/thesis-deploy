@@ -9,7 +9,8 @@ cd "$(dirname "$0")/.."
 CONSUMIDORES=(postgres rustfs rustfs-init core documentos)
 
 if [ "${1:-local}" = openshift ]; then
-  K=(oc)
+  CONTEXTO="${CONTEXTO:-$(oc config current-context)}"
+  K=(oc --context "$CONTEXTO" -n "${NAMESPACE:-$(oc --context "$CONTEXTO" project -q)}")
 else
   export KUBECONFIG="$HOME/.kube/config"
   K=(kubectl --context k3d-propuestas -n propuestas)
