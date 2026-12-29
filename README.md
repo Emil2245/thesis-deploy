@@ -79,26 +79,30 @@ CUENTAS_PRUEBA=no EJEMPLOS=no scripts/local-up.sh   # sin John, Ana ni ejemplos
 Repetirlo no duplica nada ni cambia lo que ya está. Si usa una opción, repítala en cada despliegue: sin ella, se carga lo
 que falte.
 
-**John y Ana tienen una clave pública**, la de `docs/04-SEED-ESCENARIOS.md` del backend: cualquiera puede entrar con ellas.
-En un despliegue abierto a internet use `CUENTAS_PRUEBA=no` o cambie sus claves. Las pruebas de carga,
-`tests/fallos-parciales.sh` y `tests/bruno.sh` las usan; si las cambió, indique `CLAVE_PRUEBA`.
+**John y Ana tienen una clave pública**, la de `docs/04-SEED-ESCENARIOS.md` del backend. En k3d y Compose se crean; en
+OpenShift, que está en internet, no: hay que pedirlas con `CUENTAS_PRUEBA=si`. Si ya existían de un despliegue anterior, no
+se quitan y cualquiera puede entrar con ellas: cambie sus claves o desactívelas en la administración de usuarios. Las usan
+las pruebas de carga, `tests/fallos-parciales.sh` y `tests/bruno.sh`; si cambió la clave, indique `CLAVE_PRUEBA`.
+
+La clave del administrador que muestran los scripts solo vale si no la cambió ni regeneró los Secrets después de crear la
+cuenta. Si no entra, use «olvidé mi contraseña»: el correo llega a Mailpit.
 
 Si el administrador cambió de correo, indique el nuevo con `CUENTA_ADMIN`. Para probar otra copia del backend:
 `BACKEND_DIR=/ruta`, la misma en todas las órdenes.
 
 ### Recrear una base de una versión anterior
 
-Las bases creadas antes de este cambio no sirven: Core no arranca con ellas. Los scripts lo detectan, se detienen y no
-borran nada. Para verlo sin desplegar: `scripts/datos.sh k3d revisar`.
+Las bases creadas antes de este cambio no sirven: Core no arranca con ellas. Los scripts lo detectan, se detienen, no
+borran nada y muestran estas órdenes. Para verlo sin desplegar: `scripts/datos.sh k3d revisar`.
 
-Estas órdenes **borran todos los datos**. En k3d:
+**Borran todos los datos**, después de guardar una copia. Si una falla, las siguientes no se ejecutan:
 
 ```bash
-k() { kubectl --context k3d-propuestas -n propuestas "$@"; }     # en OpenShift: k() { oc "$@"; }
-k exec -i statefulset/postgres -- pg_dump -U propuestas propuestas > copia.sql     # opcional: una copia
-k scale deployment/core --replicas=0
-k exec -i statefulset/postgres -- psql -U postgres -c 'DROP DATABASE propuestas WITH (FORCE)' -c 'CREATE DATABASE propuestas OWNER propuestas'
-scripts/local-up.sh                                    # en OpenShift: scripts/openshift-up.sh
+k() { kubectl --context k3d-propuestas -n propuestas "$@"; }     # en OpenShift: oc --context … -n … "$@"
+k exec -i statefulset/postgres -- pg_dump -U propuestas propuestas > copia.sql &&
+k scale deployment/core --replicas=0 &&
+k exec -i statefulset/postgres -- psql -U postgres -c 'DROP DATABASE propuestas WITH (FORCE)' -c 'CREATE DATABASE propuestas OWNER propuestas' &&
+scripts/local-up.sh                                              # en OpenShift: scripts/openshift-up.sh
 ```
 
 Las claves guardadas siguen sirviendo. Con Compose basta `docker compose down -v` y volver a empezar.

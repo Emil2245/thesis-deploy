@@ -34,7 +34,7 @@ Con `oc` en sesión y el proyecto `<usuario>-dev` activo; las órdenes son las m
 | Qué | Cómo |
 |---|---|
 | Levantar, repetir o encender tras el apagado de 12 h | `scripts/openshift-up.sh` |
-| Nueva versión | Esperar a que `release.yml` publique las imágenes del commit en GHCR, cambiar `newTag` en `k8s/overlays/openshift/kustomization.yaml` y `scripts/openshift-up.sh` |
+| Nueva versión | `scripts/bump-submodules.sh` cambia también `newTag` en `k8s/overlays/openshift/kustomization.yaml`. Publicarlo en `main`, esperar a que `release.yml` suba las imágenes a GHCR y `scripts/openshift-up.sh` |
 | Otro Sandbox u otro usuario | `oc login` con el nuevo y `scripts/openshift-up.sh`: reescribe `parametros.env` con su host |
 | Prueba de punta a punta | `APP=https://<host> CONTEXTO="$(oc config current-context)" NAMESPACE="$(oc project -q)" tests/e2e-export.sh` |
 | Borrar todo | `oc delete -k k8s/overlays/openshift` y `oc delete secret,pvc -l app.kubernetes.io/part-of=propuestas` |
@@ -46,7 +46,7 @@ Las pruebas de carga E5 (`tests/run-hpa.sh`, `tests/resiliencia.sh caidas|actual
 ```bash
 export CONTEXTO="$(oc config current-context)" NAMESPACE="$(oc project -q)" \
   APP=https://propuestas-<usuario>-dev.apps.<dominio>
-scripts/openshift-up.sh && tests/run-hpa.sh docs/evidencias/openshift-e5/escalado
+CUENTAS_PRUEBA=si scripts/openshift-up.sh && tests/run-hpa.sh docs/evidencias/openshift-e5/escalado
 ```
 
 Mira `oc describe quota compute-deploy` antes de subir Documentos a 2 réplicas. Resultados en
@@ -55,7 +55,7 @@ Mira `oc describe quota compute-deploy` antes de subir Documentos a 2 réplicas.
 ## Problemas frecuentes
 
 **«La base se creó con otras migraciones» o Core no arranca con `Migrations have failed validation`.** La base es de una
-versión anterior. Hay que recrearla: [README](../README.md#recrear-una-base-de-una-versión-anterior).
+versión anterior a la de Core. Hay que recrearla: [README](../README.md#recrear-una-base-de-una-versión-anterior).
 
 **El administrador recibe 403 `clave-publica`.** Su clave es una de las públicas de prueba. Con `SEED_ADMIN_PASSWORD` en el
 Secret `core`, basta reiniciar Core: `$K rollout restart deploy/core`.
