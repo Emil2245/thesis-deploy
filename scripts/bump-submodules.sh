@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Avanza los submódulos a la rama de .gitmodules (main por defecto), pone sus commits como
-# etiquetas por defecto de compose.yaml y hace el commit.
+# etiquetas en compose.yaml y en el overlay de OpenShift, y hace el commit.
 # Uso: scripts/bump-submodules.sh [-y|--yes]   (-y = no interactivo)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,6 +16,8 @@ fi
 back=$(git -C apps/backend rev-parse --short=7 HEAD)
 web=$(git -C apps/frontend rev-parse --short=7 HEAD)
 sed -i -E "s/\\\$\\{ETIQUETA_BACKEND:-[0-9a-f]+\\}/\${ETIQUETA_BACKEND:-$back}/; s/\\\$\\{ETIQUETA_WEB:-[0-9a-f]+\\}/\${ETIQUETA_WEB:-$web}/" compose.yaml
-git add apps/backend apps/frontend compose.yaml
+OPENSHIFT=k8s/overlays/openshift/kustomization.yaml
+sed -i -E "/propuestas\/(core|documentos),/s/newTag: \"[^\"]*\"/newTag: \"$back\"/; /propuestas\/web,/s/newTag: \"[^\"]*\"/newTag: \"$web\"/" "$OPENSHIFT"
+git add apps/backend apps/frontend compose.yaml "$OPENSHIFT"
 git commit -m "chore(release): submódulos (core y documentos $back, web $web)"
-echo "Listo. Al publicarlo en main, release.yml construye las tres imágenes."
+echo "Listo. Al publicarlo en main, release.yml construye las tres imágenes. Espere a que termine antes de scripts/openshift-up.sh."
