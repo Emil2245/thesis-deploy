@@ -133,10 +133,23 @@ FIN
       echo "Compruebe qué contiene antes de hacer nada. No se carga nada." >&2
       return 1 ;;
   esac
+  if [ -n "$(git -C "$BACKEND" status --porcelain -- "$MIGRACIONES" 2>/dev/null)" ]; then
+    cat >&2 <<FIN
+La base «$BASE» no coincide con las migraciones de $BACKEND, pero esa copia tiene migraciones sin confirmar en git y la
+diferencia puede ser solo esa. No se carga nada. Confirme o deshaga esos cambios, o use BACKEND_DIR con otra copia.
+FIN
+    return 1
+  elif [ "$version" != 0 ]; then
+    cat >&2 <<FIN
+La base «$BASE» se creó con otras migraciones que las de $BACKEND, pero no se pudo comprobar que esa copia sea la
+versión de Core que se despliega: la base puede estar bien. No se carga nada. Indique esa versión con
+ETIQUETA_CORE=commit, y BACKEND_DIR si la copia es otra.
+FIN
+    return 1
+  fi
   parar="${K[*]} scale deployment/core --replicas=0"
   [ "$DESTINO" != compose ] || { parar="${K[*]} stop core" levantar="${K[*]} up -d --wait && $levantar"; }
   echo "La base «$BASE» se creó con otras migraciones que las de $BACKEND: el Core de esa versión no arranca con ella." >&2
-  [ "$version" = 0 ] || echo "No se pudo comprobar que $BACKEND sea la versión de Core que se despliega: compruébelo antes de seguir." >&2
   cat >&2 <<FIN
 No se carga nada y no se ha borrado ningún dato. Para usar esa versión hay que crear la base de nuevo.
 Estas órdenes guardan una copia y BORRAN todos los datos. Ejecútelas usted:

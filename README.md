@@ -93,7 +93,8 @@ Si el administrador cambió de correo, indique el nuevo con `CUENTA_ADMIN`. Para
 ### Recrear una base de una versión anterior
 
 Las bases creadas antes de este cambio no sirven: Core no arranca con ellas. Los scripts lo detectan, se detienen, no
-borran nada y muestran estas órdenes. Para verlo sin desplegar: `scripts/datos.sh k3d revisar`.
+borran nada y, si pudieron comprobar la versión, muestran estas órdenes. Para verlo sin desplegar:
+`scripts/datos.sh k3d revisar`.
 
 **Borran todos los datos**, después de guardar una copia. Si una falla, las siguientes no se ejecutan:
 
