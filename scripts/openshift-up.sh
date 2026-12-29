@@ -3,6 +3,8 @@
 # Usa la sesión y el proyecto activos de `oc` (oc login ... ; oc project <usuario>-dev).
 # Se puede repetir sin perder datos: los Secrets existentes no se tocan.
 #   scripts/openshift-up.sh
+#   BACKEND_DIR=ruta                   otra copia del backend, la misma versión que las imágenes (por defecto, apps/backend)
+#   CUENTAS_PRUEBA=no / EJEMPLOS=no    sin John y Ana / sin proyectos de ejemplo (scripts/datos.sh)
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
@@ -28,6 +30,8 @@ MAIL_FROM=no-responder@$HOST
 FIN
 echo "Proyecto $proyecto; aplicación en https://$HOST"
 
+# Una base de otra versión impediría arrancar a Core. Si los pods estaban apagados, se mira de nuevo más abajo.
+scripts/datos.sh openshift revisar
 scripts/secretos.sh openshift
 
 # Un Job no se modifica: se borra y se vuelve a lanzar, y su resultado es siempre el mismo.
@@ -37,6 +41,7 @@ oc apply -k "$OVERLAY"
 for r in statefulset/postgres deployment/rustfs deployment/prometheus deployment/mailpit \
          deployment/documentos deployment/core deployment/web; do
   oc rollout status "$r" --timeout=900s
+  [ "$r" != statefulset/postgres ] || scripts/datos.sh openshift revisar
 done
 oc wait --for=condition=Complete job/rustfs-init --timeout=300s
 
@@ -45,14 +50,14 @@ for ruta in / /api/v1/config/display; do
   curl -sf -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors "$APP$ruta" ||
     { echo "La aplicación no responde en $APP$ruta." >&2; exit 1; }
 done
-scripts/ejemplos.sh oc
+scripts/datos.sh openshift
 
 echo
 oc get pods -o wide
 cat <<FIN
 
 Aplicación lista en $APP
-  Cuentas sembradas: admin@uce.edu.ec, john@uce.edu.ec y ana@gmail.com. Clave de admin:
+  Administrador: admin@uce.edu.ec. Su clave:
     oc get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo
   Prometheus: oc port-forward svc/prometheus 29090:9090  y abrir http://localhost:29090/targets
   Mailpit:    oc port-forward svc/mailpit 28025:8025     y abrir http://localhost:28025
