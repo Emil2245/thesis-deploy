@@ -1,6 +1,6 @@
 // Carga contra la aplicación en k3d (scripts/local-up.sh), solo por la dirección pública.
-// Cuenta: john@uce.edu.ec, sembrada; su clave llega en la variable CLAVE_CARGA (la lee del Secret
-// core tests/run-hpa.sh y nunca se imprime). El setup crea un proyecto exportable (insumos, APUs con
+// Cuenta: john@uce.edu.ec, de prueba; su clave llega en la variable CLAVE_CARGA (la pone
+// tests/lib/carga.sh). El setup crea un proyecto exportable (insumos, APUs con
 // especificación, capítulos, rubros y cronograma completo), como tests/e2e-export.sh, y el teardown
 // lo borra. Cualquier código distinto del esperado es un fallo: también un 409 o un 5xx.
 import http from 'k6/http';
@@ -9,9 +9,9 @@ import { Counter } from 'k6/metrics';
 
 export const BASE = __ENV.APP || 'http://propuestas.localhost:8090';
 export const API = `${BASE}/api/v1`;
-// Proyecto sembrado «Cetro Médico Tulcán» (V004): 298 APUs, exportable. Es la lectura y la
-// exportación pesadas; si no existe, se usa solo el proyecto creado.
-export const PRESUPUESTO_GRANDE = __ENV.PRESUPUESTO_GRANDE || '0192f6c4-7c8a-7abc-8000-000000001202';
+// Proyecto de ejemplo del Centro Médico Tulcán: 298 APUs, exportable. Es la lectura y la exportación pesadas.
+// John trabaja sobre una copia, que se borra al terminar; sin ejemplos se usa solo el proyecto creado.
+const EJEMPLO_GRANDE = __ENV.EJEMPLO_GRANDE || '0192f6c4-7c8a-7abc-8001-010000000001';
 const EMAIL = __ENV.EMAIL_CARGA || 'john@uce.edu.ec';
 const PROB_EXPORTAR = Number(__ENV.PROB_EXPORTAR || 0.1);
 const NUM_APUS = Number(__ENV.NUM_APUS || 6);
@@ -74,6 +74,16 @@ function paso(r, codigo, que) {
   return r.json();
 }
 
+// Copia el ejemplo grande. Devuelve su proyecto y su presupuesto vigente, o null si no está cargado.
+export function copiarGrande(t) {
+  const r = api('POST', `/proyectos-ejemplo/${EJEMPLO_GRANDE}/copias`, { nombre: `Carga grande ${Date.now()}` }, t, 'setup');
+  if (r.status === 404) return null;
+  const pry = paso(r, 201, 'copia del ejemplo').proyecto.id;
+  const pr = paso(api('GET', `/proyectos/${pry}/presupuestos`, null, t, 'setup'), 200, 'presupuestos de la copia')
+    .filter((p) => p.esVigente)[0].presupuestoId;
+  return { pry, pr };
+}
+
 export function prepararProyecto() {
   const t = login();
   if (!t) fail('setup: inicio de sesión fallido');
@@ -116,15 +126,17 @@ export function prepararProyecto() {
   });
   if (!ultimo || ultimo.estadoDistribucion !== 'COMPLETO') fail('setup: cronograma incompleto');
   if (!paso(api('GET', `/presupuestos/${pr}/validacion`, null, t, 'setup'), 200, 'validación').exportable) fail('setup: presupuesto no exportable');
-  const grande = api('GET', `/presupuestos/${PRESUPUESTO_GRANDE}`, null, t, 'setup').status === 200;
+  const grande = copiarGrande(t);
   // Marca para los scripts: aquí empieza la carga medida.
-  console.log(`SETUP-FIN ${new Date().toISOString()} apus=${apus.length} grande=${grande}`);
+  console.log(`SETUP-FIN ${new Date().toISOString()} apus=${apus.length} grande=${grande !== null}`);
   return { pry, pr, apus, grande };
 }
 
 export function borrarProyecto(d) {
   const t = login();
-  if (t) api('DELETE', `/proyectos/${d.pry}`, null, t, 'teardown');
+  if (!t) return;
+  if (d.pry) api('DELETE', `/proyectos/${d.pry}`, null, t, 'teardown');
+  if (d.grande) api('DELETE', `/proyectos/${d.grande.pry}`, null, t, 'teardown');
 }
 
 // POST de exportación con clave nueva y descarga por el ticket de un solo uso.
@@ -145,7 +157,7 @@ export function iteracion(d) {
   }
   esperar(http.get(`${BASE}/`, { tags: { name: 'web' } }), 200, 'web');
   esperar(api('GET', '/proyectos?page=0&size=25', null, token, 'proyectos'), 200, 'proyectos');
-  const pr = d.grande && Math.random() < 0.5 ? PRESUPUESTO_GRANDE : d.pr;
+  const pr = d.grande && Math.random() < 0.5 ? d.grande.pr : d.pr;
   esperar(api('GET', `/presupuestos/${pr}`, null, token, 'presupuesto'), 200, 'presupuesto');
   const lista = api('GET', `/presupuestos/${pr}/apus?page=0&size=25`, null, token, 'apus');
   if (esperar(lista, 200, 'apus')) {
@@ -153,7 +165,7 @@ export function iteracion(d) {
     if (items.length) esperar(api('GET', `/apus/${items[Math.floor(Math.random() * items.length)].id}`, null, token, 'apu'), 200, 'apu');
   }
   for (let i = 0; d.grande && i < LECTURAS_GRANDES; i += 1) {
-    esperar(api('GET', `/presupuestos/${PRESUPUESTO_GRANDE}`, null, token, 'presupuesto grande'), 200, 'presupuesto grande');
+    esperar(api('GET', `/presupuestos/${d.grande.pr}`, null, token, 'presupuesto grande'), 200, 'presupuesto grande');
   }
   if (Math.random() < PROB_EXPORTAR) {
     const [doc, cuerpo] = FORMATOS[Math.floor(Math.random() * FORMATOS.length)];

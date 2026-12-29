@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E5.5: exportaciones pesadas simultáneas (tests/load/exportaciones.js: APUs en PDF y en XLSX del
-# presupuesto sembrado de 298 APUs) con Documentos en 1 y en 2 réplicas, y 5 y 10 a la vez.
+# proyecto de ejemplo de 298 APUs) con Documentos en 1 y en 2 réplicas, y 5 y 10 a la vez.
 # Registra la memoria de Core y Documentos (kubectl top cada 10 s y la JVM en Prometheus) y
 # comprueba que no haya reinicios por OOM. Al terminar deja Documentos en 1 réplica, como la base.
 # Toma los candados de turno y del clúster.
