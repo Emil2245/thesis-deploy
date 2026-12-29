@@ -96,10 +96,6 @@ spec:
               valueFrom: {secretKeyRef: {name: core, key: AWS_SECRET_ACCESS_KEY}}
             - name: SEED_ADMIN_PASSWORD
               valueFrom: {secretKeyRef: {name: core, key: SEED_ADMIN_PASSWORD}}
-            - name: SEED_JOHN_PASSWORD
-              valueFrom: {secretKeyRef: {name: core, key: SEED_JOHN_PASSWORD}}
-            - name: SEED_ANA_PASSWORD
-              valueFrom: {secretKeyRef: {name: core, key: SEED_ANA_PASSWORD}}
           startupProbe:
             httpGet: {path: /q/health/started, port: management}
             periodSeconds: 5

@@ -15,8 +15,6 @@ rm -rf postgres rustfs rustfs-init core documentos
 mkdir postgres rustfs rustfs-init core documentos
 
 clave() { openssl rand -hex 20; }
-# Las cuentas sembradas exigen 8 caracteres con letra y número.
-clave_usuario() { echo "a1$(openssl rand -hex 10)"; }
 BD="$(clave)" ADMIN="$(clave)" S3_CORE="$(clave)" S3_DOCUMENTOS="$(clave)"
 
 openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out core/privateKey.pem
@@ -39,9 +37,7 @@ cat >core/env <<FIN
 DB_PASSWORD=$BD
 AWS_ACCESS_KEY_ID=core
 AWS_SECRET_ACCESS_KEY=$S3_CORE
-SEED_ADMIN_PASSWORD=$(clave_usuario)
-SEED_JOHN_PASSWORD=$(clave_usuario)
-SEED_ANA_PASSWORD=$(clave_usuario)
+SEED_ADMIN_PASSWORD=a1$(clave)
 FIN
 cat >documentos/env <<FIN
 AWS_ACCESS_KEY_ID=documentos

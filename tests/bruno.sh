@@ -6,8 +6,8 @@
 # la base. Documentos, RustFS y Mailpit son los del clúster.
 #   - Carpetas 01 a 04 (heredadas): con dos cuentas nuevas; los enlaces de verificación y de
 #     restablecimiento se leen en Mailpit.
-#   - Carpetas 05 a 12: con John, Ana y admin sembrados por Core en la base nueva.
-# Entorno: api/bruno/environments/k3d.bru. Las claves salen del Secret `core` y llegan a Bruno por
+#   - Carpetas 05 a 12: con John, Ana, admin y el catálogo, que carga scripts/datos.sh en la base nueva.
+# Entorno: api/bruno/environments/k3d.bru. La clave de admin sale del Secret `core`; todas llegan a Bruno por
 # variables de entorno (BRU_*), nunca por argumentos ni archivos versionados.
 # Crea un pod: correrlo con el candado exclusivo si hay otras pruebas sobre el clúster.
 #   BRUNO_DIR=... tests/bruno.sh [carpeta...]     por defecto, todas
@@ -17,6 +17,8 @@ export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.." || exit 1
 RAIZ="$(cd .. && cd .. && pwd)"
 BRUNO_DIR="${BRUNO_DIR:-$RAIZ/thesis-back-quarkus-worktrees/k3d/api/bruno}"
+# shellcheck source=tests/lib/cuentas.sh
+source tests/lib/cuentas.sh
 K=(kubectl --context "${CONTEXTO:-k3d-propuestas}" -n "${NAMESPACE:-propuestas}")
 TMP="$(mktemp -d)"
 chmod 700 "$TMP"
@@ -69,6 +71,8 @@ done
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$P_CORE/api/v1/config/display")" = 200 ] ||
   { echo "FALLA Core temporal no responde"; "${K[@]}" logs "$POD" --tail=20; exit 1; }
 echo "      Core temporal listo en $SECONDS s"
+# Los datos, con el backend de la colección (o el de BACKEND_DIR), que debe ser la versión desplegada.
+BACKEND_DIR="${BACKEND_DIR:-$BRUNO_DIR/../..}" BASE="$BASE" EJEMPLOS=no scripts/datos.sh k3d || exit 1
 P_MAILPIT="$(libre)"
 "${K[@]}" port-forward svc/mailpit "$P_MAILPIT:8025" >/dev/null 2>&1 &
 PF_MAILPIT=$!
@@ -137,7 +141,7 @@ for c in "${CARPETAS[@]}"; do
       correr "$c" "$c" "${CUENTAS[@]}"
       ;;
     *)
-      BRU_U1_PASSWORD="$(secreto SEED_JOHN_PASSWORD)" BRU_U2_PASSWORD="$(secreto SEED_ANA_PASSWORD)" \
+      BRU_U1_PASSWORD="$CLAVE_PRUEBA" BRU_U2_PASSWORD="$CLAVE_PRUEBA" \
         BRU_ADMIN_PASSWORD="$(secreto SEED_ADMIN_PASSWORD)" correr "$c" "$c"
       ;;
   esac
