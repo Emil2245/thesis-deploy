@@ -178,17 +178,8 @@ clave_admin() {
   fi
 }
 
-# El script del backend crea siempre las tres cuentas. Aquí John y Ana se quitan en la misma transacción que las
-# crea, y solo si nacieron en ella y llevan el identificador fijo de la semilla: las demás no se tocan.
-export DEMO="public_id IN ('0192f6c4-7c8a-7abc-8000-000000001001', '0192f6c4-7c8a-7abc-8000-000000001002')"
-solo_admin() { # psql…
-  sed "s/^COMMIT;\$/DELETE FROM usuario WHERE $DEMO AND created_at = now();\n&/" | "$@"
-}
-export -f solo_admin
-contar_demo() { consulta "SELECT count(*) FROM usuario WHERE $DEMO OR lower(email) IN ('john@uce.edu.ec', 'ana@gmail.com')"; }
-
 cuentas() {
-  local clave antes despues
+  local clave hay solo=()
   if [ "$CUENTA" != "$ADMIN" ]; then
     [ "$("${PSQL[@]}" -qAtX -v correo="$CUENTA" <<<"SELECT count(*) FROM usuario WHERE lower(email) = lower(:'correo')
       AND rol = 'SUPER_ADMIN' AND activo AND email_verificado")" = 1 ] ||
@@ -198,20 +189,12 @@ cuentas() {
   fi
   clave="$(clave_admin)" || { echo "No se pudo leer la clave del administrador." >&2; return 1; }
   [ -n "$clave" ] || { echo "Falta SEED_ADMIN_PASSWORD en las claves de Core: sin ella el administrador no podría entrar." >&2; return 1; }
-  if [ "$CON_DEMO" = si ]; then
-    SEED_ADMIN_PASSWORD="$clave" "$BACKEND/scripts/cuentas-de-prueba.sh" "${PSQL[@]}"
-    return
-  fi
-  antes="$(contar_demo)" || return 1
-  SEED_ADMIN_PASSWORD="$clave" "$BACKEND/scripts/cuentas-de-prueba.sh" solo_admin "${PSQL[@]}" || return 1
-  despues="$(contar_demo)" || return 1
-  [ "$despues" = "$antes" ] || {
-    echo "El número de cuentas con el correo de John o Ana pasó de $antes a $despues durante la carga, y no debía cambiar." >&2
-    echo "Mire de quién son antes de tocarlas: pueden ser de una persona que se registró." >&2
-    return 1
-  }
+  [ "$CON_DEMO" = si ] || solo=(--solo-admin)
+  SEED_ADMIN_PASSWORD="$clave" "$BACKEND/scripts/cuentas-de-prueba.sh" "${solo[@]}" "${PSQL[@]}" || return 1
+  [ "$CON_DEMO" = no ] || return 0
   echo "John y Ana no se crean (CUENTAS_PRUEBA=no)."
-  [ "$antes" = 0 ] || echo "AVISO: ya había $antes con esos correos y siguen igual. Si conservan la clave pública, cualquiera puede entrar con ellas."
+  hay="$(consulta "SELECT count(*) FROM usuario WHERE lower(email) IN ('john@uce.edu.ec', 'ana@gmail.com')")" || return 1
+  [ "$hay" = 0 ] || echo "AVISO: ya había $hay con esos correos y siguen igual. Si conservan la clave pública, cualquiera puede entrar con ellas."
 }
 catalogo() { "$BACKEND/scripts/cargar-catalogo.sh" "${PSQL[@]}"; }
 ejemplos() { "$BACKEND/scripts/cargar-ejemplos.sh" "$CUENTA" "${PSQL[@]}"; }
