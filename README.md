@@ -180,7 +180,7 @@ COMPOSE=compose.yaml APP=http://localhost:18080 tests/e2e-export.sh   # lo mismo
 ```
 
 Sin clúster: `scripts/validate.sh` (Kustomize, kubeconform estricto, Trivy de configuración, scripts y
-`compose.yaml`).
+`compose.yaml`) y `tests/bump-submodules.sh` (el script de los submódulos, con repositorios de juguete).
 
 Carga y resiliencia con k6 (exigen 6 GB libres): `tests/run-hpa.sh`, `tests/resiliencia.sh caidas`,
 `tests/resiliencia.sh actualizaciones` y `tests/exportaciones.sh`. La colección Bruno del backend:

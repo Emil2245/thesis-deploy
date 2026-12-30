@@ -5,18 +5,29 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 yes=0; [[ "${1:-}" == "-y" || "${1:-}" == "--yes" ]] && yes=1
+OPENSHIFT=k8s/overlays/openshift/kustomization.yaml
+# sed que pone las etiquetas $1 (backend) y $2 (web) en cualquiera de los dos archivos.
+etiquetas() {
+  echo "s/\\\$\\{ETIQUETA_BACKEND:-[0-9a-f]+\\}/\${ETIQUETA_BACKEND:-$1}/; s/\\\$\\{ETIQUETA_WEB:-[0-9a-f]+\\}/\${ETIQUETA_WEB:-$2}/"
+  echo "/propuestas\/(core|documentos),/s/newTag: \"[^\"]*\"/newTag: \"$1\"/; /propuestas\/web,/s/newTag: \"[^\"]*\"/newTag: \"$2\"/"
+}
+# El commit lleva estos dos archivos enteros: si tienen algo sin confirmar además de las etiquetas, no es suyo.
+for f in compose.yaml "$OPENSHIFT"; do
+  if ! cmp -s <(git show "HEAD:$f" | sed -E "$(etiquetas 0 0)") <(sed -E "$(etiquetas 0 0)" "$f"); then
+    echo "$f tiene cambios sin confirmar que no son las etiquetas. Confírmelos o descártelos antes de repetir." >&2
+    exit 1
+  fi
+done
 git submodule update --init
 git submodule update --remote apps/backend apps/frontend
 git submodule summary
 back=$(git -C apps/backend rev-parse --short=7 HEAD)
 web=$(git -C apps/frontend rev-parse --short=7 HEAD)
-OPENSHIFT=k8s/overlays/openshift/kustomization.yaml
-EN_COMPOSE="s/\\\$\\{ETIQUETA_BACKEND:-[0-9a-f]+\\}/\${ETIQUETA_BACKEND:-$back}/; s/\\\$\\{ETIQUETA_WEB:-[0-9a-f]+\\}/\${ETIQUETA_WEB:-$web}/"
-EN_OPENSHIFT="/propuestas\/(core|documentos),/s/newTag: \"[^\"]*\"/newTag: \"$back\"/; /propuestas\/web,/s/newTag: \"[^\"]*\"/newTag: \"$web\"/"
+nuevas=$(etiquetas "$back" "$web")
 # Los submódulos pueden estar ya al día, avanzados a mano, y las etiquetas no, o estar cambiadas pero sin confirmar.
 if git diff --quiet HEAD -- apps/backend apps/frontend compose.yaml "$OPENSHIFT" &&
-  sed -E "$EN_COMPOSE" compose.yaml | cmp -s - compose.yaml &&
-  sed -E "$EN_OPENSHIFT" "$OPENSHIFT" | cmp -s - "$OPENSHIFT"; then
+  sed -E "$nuevas" compose.yaml | cmp -s - compose.yaml &&
+  sed -E "$nuevas" "$OPENSHIFT" | cmp -s - "$OPENSHIFT"; then
   echo "Nada que actualizar."
   exit 0
 fi
@@ -25,8 +36,7 @@ if [[ $yes -eq 0 ]]; then
   read -r -p "¿Commitear este cambio? [y/N] " a
   [[ "$a" =~ ^[yY]$ ]] || { echo "Cancelado (si los submódulos avanzaron, quedan modificados; git submodule update para revertir)."; exit 1; }
 fi
-sed -i -E "$EN_COMPOSE" compose.yaml
-sed -i -E "$EN_OPENSHIFT" "$OPENSHIFT"
-git add apps/backend apps/frontend compose.yaml "$OPENSHIFT"
-git commit -m "chore(release): submódulos (core y documentos $back, web $web)"
+sed -i -E "$nuevas" compose.yaml "$OPENSHIFT"
+# Con las rutas, lo que hubiera preparado de otros archivos no entra en el commit.
+git commit -m "chore(release): submódulos (core y documentos $back, web $web)" -- apps/backend apps/frontend compose.yaml "$OPENSHIFT"
 echo "Listo. Al publicarlo en main, release.yml construye las tres imágenes. Espere a que termine antes de scripts/openshift-up.sh."
