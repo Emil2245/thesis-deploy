@@ -2,13 +2,14 @@
 # Comprueba la aplicación ya levantada (scripts/local-up.sh): pods, migraciones, rutas del
 # ingress, inicio de sesión y métricas. No cambia nada; se puede repetir.
 #   PUERTO=18080 tests/aplicacion.sh   si el clúster se creó con otro puerto
+#   BACKEND_DIR=ruta                   el backend desplegado, si no es apps/backend
 set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
 cd "$(dirname "$0")/.." || exit 1
 K=(kubectl --context k3d-propuestas -n propuestas)
 APP="http://propuestas.localhost:${PUERTO:-8090}"
 UID_ESPERADO=1000730000
-MIGRACIONES=27
+MIGRACIONES="$(find "${BACKEND_DIR:-apps/backend}/core/src/main/resources/db/migration" -name 'V*.sql' | wc -l)"
 FALLOS=0
 
 ok() { # descripción, obtenido, esperado

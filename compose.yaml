@@ -106,7 +106,7 @@ services:
 
   documentos:
     <<: *seguro
-    image: propuestas/documentos:${ETIQUETA_BACKEND:-cd45c73}
+    image: propuestas/documentos:${ETIQUETA_BACKEND:-5b9b7df}
     build:
       context: apps/backend
       dockerfile: documentos/src/main/docker/Dockerfile
@@ -131,7 +131,7 @@ services:
 
   core:
     <<: *seguro
-    image: propuestas/core:${ETIQUETA_BACKEND:-cd45c73}
+    image: propuestas/core:${ETIQUETA_BACKEND:-5b9b7df}
     build:
       context: apps/backend
       dockerfile: core/src/main/docker/Dockerfile
@@ -173,7 +173,7 @@ services:
 
   web:
     <<: *seguro
-    image: propuestas/web:${ETIQUETA_WEB:-07420c7}
+    image: propuestas/web:${ETIQUETA_WEB:-b2ae04e}
     build:
       context: apps/frontend
     depends_on:

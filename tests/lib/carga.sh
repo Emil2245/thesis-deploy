@@ -47,11 +47,11 @@ memoria_suficiente() {
   return 1
 }
 
-# Clave de la cuenta sembrada john, leída del Secret core; solo vive en el entorno de k6.
+# Clave de John para k6.
 cargar_clave() {
-  CLAVE_CARGA="$("${K[@]}" get secret core -o jsonpath='{.data.SEED_JOHN_PASSWORD}' | base64 -d)"
-  [ -n "$CLAVE_CARGA" ] || { echo "No se pudo leer SEED_JOHN_PASSWORD del Secret core." >&2; exit 1; }
-  export CLAVE_CARGA
+  # shellcheck source=tests/lib/cuentas.sh
+  source tests/lib/cuentas.sh
+  export CLAVE_CARGA="$CLAVE_PRUEBA"
 }
 
 prom_iniciar() {

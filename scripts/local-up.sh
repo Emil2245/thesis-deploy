@@ -3,10 +3,12 @@
 # aplicación (Core, Documentos y web). Se puede repetir.
 #   PUERTO=18080 scripts/local-up.sh   otro puerto del equipo (por defecto 8090)
 #   BACKEND_DIR / FRONTEND_DIR         otras copias de trabajo para las imágenes (por defecto, apps/*)
+#   CUENTAS_PRUEBA=no / EJEMPLOS=no    sin John y Ana / sin proyectos de ejemplo (scripts/datos.sh)
 # Si no se indican y los submódulos apps/backend o apps/frontend están vacíos, los inicializa.
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH" KUBECONFIG="$HOME/.kube/config"
 cd "$(dirname "$0")/.."
+unset CONTEXTO NAMESPACE BASE # son de otros entornos; aquí todo va a k3d-propuestas
 export PUERTO="${PUERTO:-8090}"
 K=(kubectl --context k3d-propuestas -n propuestas)
 APP="http://propuestas.localhost:$PUERTO"
@@ -38,11 +40,18 @@ if [ "$PUERTO" != 8090 ]; then
   echo "Aviso: los enlaces de los correos y CORS de k8s/overlays/local/core.yaml apuntan al puerto 8090."
 fi
 
+# Una base de otra versión impediría arrancar a Core: se mira antes de construir y, si el clúster estaba apagado,
+# otra vez cuando PostgreSQL ya responde.
+export ETIQUETA_CORE
+ETIQUETA_CORE="$(git -C "${BACKEND_DIR:-apps/backend}" rev-parse HEAD)" # las imágenes salen de este commit
+scripts/datos.sh k3d revisar
+
 # Las imágenes van antes que los manifiestos: si no, los pods quedarían esperando una descarga
 # que no existe.
 scripts/cluster-up.sh
 scripts/imagenes.sh
 scripts/plataforma-up.sh
+scripts/datos.sh k3d revisar
 
 for d in core documentos web; do
   "${K[@]}" rollout status "deployment/$d" --timeout=600s
@@ -52,13 +61,14 @@ for ruta in / /api/v1/config/display; do
   curl -sf -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors "$APP$ruta" ||
     { echo "La aplicación no responde en $APP$ruta." >&2; exit 1; }
 done
+scripts/datos.sh k3d
 
 echo
 "${K[@]}" get pods -o wide
 cat <<FIN
 
 Aplicación lista en $APP
-  Cuentas sembradas: admin@uce.edu.ec, john@uce.edu.ec y ana@gmail.com. Clave de admin:
+  Administrador: admin@uce.edu.ec. Su clave, si no la cambió ni regeneró los Secrets:
     ${K[*]} get secret core -o jsonpath='{.data.SEED_ADMIN_PASSWORD}' | base64 -d; echo
   Prometheus: ${K[*]} port-forward svc/prometheus 29090:9090  y abrir http://localhost:29090/targets
   Mailpit:    ${K[*]} port-forward svc/mailpit 28025:8025     y abrir http://localhost:28025

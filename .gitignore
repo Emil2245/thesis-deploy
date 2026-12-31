@@ -5,3 +5,5 @@ tests/load/results/
 tests/security/results/
 # salida generada por graphify (grafo, HTML, caché AST, reportes): regenerable, no versionar
 graphify-out/
+# copias de la base hechas antes de recrearla
+copia*.sql

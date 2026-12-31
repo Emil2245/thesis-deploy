@@ -8,6 +8,8 @@ set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 APP="${APP:-http://propuestas.localhost:${PUERTO:-8090}}"
 B="$APP/api/v1"
+# shellcheck source=tests/lib/cuentas.sh
+source "$(dirname "$0")/lib/cuentas.sh"
 K=(kubectl --context "${CONTEXTO:-k3d-propuestas}" -n "${NAMESPACE:-propuestas}")
 FALLOS=0
 TMP="$(mktemp -d)"
@@ -25,8 +27,7 @@ ok() { # descripción, obtenido, esperado
 }
 uuid7() { python3 -I -c 'import os,time;b=bytearray(int(time.time()*1000).to_bytes(6,"big")+os.urandom(10));b[6]=b[6]&15|112;b[8]=b[8]&63|128;h=b.hex();print("-".join((h[:8],h[8:12],h[12:16],h[16:20],h[20:])))'; }
 login() {
-  CLAVE="$("${K[@]}" get secret core -o jsonpath='{.data.SEED_JOHN_PASSWORD}' | base64 -d)" \
-    jq -n '{email: "john@uce.edu.ec", password: env.CLAVE}' |
+  jq -n '{email: "john@uce.edu.ec", password: env.CLAVE_PRUEBA}' |
     curl -s -m 20 -o "$TMP/login" -w '%{http_code}' -H 'Content-Type: application/json' --data @- "$B/auth/login"
 }
 api() { # método, ruta, [cuerpo], [cabecera] -> RC, RB, SEG (segundos)
