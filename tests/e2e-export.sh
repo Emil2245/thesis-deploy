@@ -237,13 +237,13 @@ elif doc == "apus" and fmt == "xlsx":
     check("una hoja por APU", sorted(hojas), sorted(a["codigo"] for a in apus))
     for a in apus:
         filas = hojas.get(a["codigo"], [])
-        check(f"costo total de {a['codigo']} igual a la API", ultimo_numero(fila(filas, A="Costo total")), dec(a["costoTotal"]))
-        check(f"costo indirecto de {a['codigo']} igual a la API", ultimo_numero(fila(filas, A="Costo indirecto")), dec(a["costoIndirecto"]))
+        check(f"costo total de {a['codigo']} igual a la API", ultimo_numero(fila(filas, A="COSTO TOTAL DEL RUBRO")), dec(a["costoTotal"]))
+        check(f"costo indirecto de {a['codigo']} igual a la API", ultimo_numero(fila(filas, A="INDIRECTOS Y UTILIDAD %")), dec(a["costoIndirecto"]))
 elif doc == "apus" and fmt == "pdf":
     texto = pdf(path)
     for a in apus:
         resto = texto[texto.find(f"Código: {a['codigo']}"):]
-        check(f"costo total de {a['codigo']} igual a la API (2 decimales)", numero_final(linea(resto, r"^\s*Costo total\s")), d2(a["costoTotal"]))
+        check(f"costo total de {a['codigo']} igual a la API (2 decimales)", numero_final(linea(resto, r"^\s*COSTO TOTAL DEL RUBRO\s")), d2(a["costoTotal"]))
 elif doc == "especificaciones-tecnicas":
     z = zipfile.ZipFile(path)
     check("docx: zip íntegro", z.testzip(), None)
