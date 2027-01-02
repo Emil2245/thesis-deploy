@@ -16,9 +16,9 @@ labels:
       app.kubernetes.io/part-of: propuestas
     includeTemplates: true
 images:
-  - {name: propuestas/core, newName: ghcr.io/emil2245/propuestas-core, newTag: "ef3b1b4"}
-  - {name: propuestas/documentos, newName: ghcr.io/emil2245/propuestas-documentos, newTag: "ef3b1b4"}
-  - {name: propuestas/web, newName: ghcr.io/emil2245/propuestas-web, newTag: "b2ae04e"}
+  - {name: propuestas/core, newName: ghcr.io/emil2245/propuestas-core, newTag: "0adbab6"}
+  - {name: propuestas/documentos, newName: ghcr.io/emil2245/propuestas-documentos, newTag: "0adbab6"}
+  - {name: propuestas/web, newName: ghcr.io/emil2245/propuestas-web, newTag: "312bc5d"}
 # El host público depende del usuario y del clúster del Sandbox: vive en parametros.env.
 configMapGenerator:
   - name: openshift-parametros
