@@ -221,14 +221,25 @@ def linea(texto, patron):
         if re.search(patron, l): return l
     return None
 
+def oferta(texto):
+    """La línea del precio lleva el total a 2 decimales y, en letras, los mismos centavos."""
+    total = str(d2(presupuesto["totalGeneral"]))
+    patron = rf"PRECIO TOTAL DE LA OFERTA: {re.escape(total)}, sin IVA \([^()]+ CON {total[-2:]}/100[^()]*\)"
+    return re.search(patron, re.sub(r"\s+", " ", texto)) is not None
+
 if doc == "presupuesto" and fmt == "xlsx":
     filas = next(iter(xlsx(path).values()))
-    check("total general igual a la API", ultimo_numero(fila(filas, A="TOTAL")), dec(presupuesto["totalGeneral"]))
+    total = fila(filas, A="TOTAL")
+    check("total general igual a la API", dec(total.get("G", "0")), dec(presupuesto["totalGeneral"]))
+    check("peso relativo total de 100 %", dec(total.get("H", "0")), dec(100))
+    check("precio de la oferta en números y letras", oferta("\n".join(f.get("A", "") for f in filas)), True)
     for c in capitulos:
         check(f"capítulo {c['item']} igual a la API", ultimo_numero(fila(filas, A=c["item"], C=c["descripcion"])), dec(c["total"]))
 elif doc == "presupuesto" and fmt == "pdf":
     texto = pdf(path)
-    check("total general igual a la API (2 decimales)", numero_final(linea(texto, r"^\s*TOTAL\s")), d2(presupuesto["totalGeneral"]))
+    total = re.findall(r"[\d,]+\.\d+", linea(texto, r"^\s*TOTAL\s") or "")
+    check("total general igual a la API y peso de 100 % (2 decimales)", [d2(num(n)) for n in total], [d2(presupuesto["totalGeneral"]), d2(100)])
+    check("precio de la oferta en números y letras", oferta(texto), True)
     for c in capitulos:
         l = linea(texto, rf"^\s*{re.escape(c['item'])}\s+{re.escape(c['descripcion'])}\s")
         check(f"capítulo {c['item']} igual a la API (2 decimales)", d2(numero_final(l)), d2(c["total"]))
